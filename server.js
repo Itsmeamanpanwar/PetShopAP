@@ -1095,8 +1095,83 @@ async function handleApi(req, res, urlObj) {
   });
 }
 
+function restoreOriginalUrl(req) {
+  const rawUrl = req.url || '/';
+  const parsed = new URL(rawUrl, `http://${req.headers.host || 'localhost'}`);
+  const isEntryPath = parsed.pathname === '/api/index.js' || parsed.pathname === '/api/index';
+  if (!isEntryPath) return;
+
+  const cleanParams = new URLSearchParams(parsed.searchParams);
+  let targetPath = cleanParams.get('__path');
+  cleanParams.delete('__path');
+
+  if (!targetPath && req.query && req.query.__path) {
+    targetPath = Array.isArray(req.query.__path) ? req.query.__path[0] : String(req.query.__path);
+  }
+  if (!targetPath) {
+    const candidates = [
+      req.headers['x-original-path'],
+      req.originalUrl,
+      req.headers['x-vercel-original-url'],
+      req.headers['x-original-url'],
+      req.headers['x-forwarded-uri'],
+      req.headers['x-invoke-path'],
+      req.headers['x-matched-path']
+    ];
+    for (const h of candidates) {
+      if (
+        typeof h === 'string' &&
+        h.startsWith('/api/') &&
+        !h.includes('..') &&
+        !h.startsWith('/api/index.js') &&
+        !h.startsWith('/api/index?') &&
+        h !== '/api/index'
+      ) {
+        targetPath = h;
+        break;
+      }
+    }
+  }
+  if (!targetPath && typeof req.headers['x-now-route-matches'] === 'string') {
+    const mParams = new URLSearchParams(req.headers['x-now-route-matches']);
+    const match1 = mParams.get('1');
+    if (match1) {
+      const cleaned = match1.replace(/^\/+/, '');
+      targetPath = cleaned.startsWith('api/') ? `/${cleaned}` : `/api/${cleaned}`;
+    }
+  }
+  if (req.query && typeof req.query === 'object') {
+    for (const [k, v] of Object.entries(req.query)) {
+      if (k === '__path' || cleanParams.has(k)) continue;
+      if (Array.isArray(v)) v.forEach(item => cleanParams.append(k, String(item)));
+      else if (v !== undefined) cleanParams.set(k, String(v));
+    }
+  }
+  if (targetPath) {
+    if (targetPath.includes('?')) {
+      const tp = new URL(targetPath, `http://${req.headers.host || 'localhost'}`);
+      for (const [k, v] of cleanParams.entries()) {
+        if (!tp.searchParams.has(k)) tp.searchParams.append(k, v);
+      }
+      req.url = tp.pathname + (tp.search || '');
+    } else {
+      const qs = cleanParams.toString();
+      req.url = targetPath + (qs ? `?${qs}` : '');
+    }
+  } else {
+    req.__routeDebug = {
+      rawUrl,
+      queryKeys: req.query ? Object.keys(req.query) : [],
+      matchedPath: req.headers['x-matched-path'] || null,
+      routeMatches: req.headers['x-now-route-matches'] || null,
+      hasOriginalPathHeader: Boolean(req.headers['x-original-path'])
+    };
+  }
+}
+
 async function requestHandler(req, res) {
   try {
+    restoreOriginalUrl(req);
     const urlObj = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
     if (urlObj.pathname.startsWith('/api/')) {
       await handleApi(req, res, urlObj);

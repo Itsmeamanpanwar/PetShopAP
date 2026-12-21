@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Client Sign In — PetShopAP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/js/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <main class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-md flex flex-col gap-6">
+
+      <!-- Brand Mark & India Only Pill -->
+      <div class="flex items-center justify-between gap-4">
+        <a href="/" class="flex items-center gap-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded-full">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-primary text-light-on-primary shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">pets</span>
+          </span>
+          <span class="font-headline text-headline-sm text-light-on-surface">PetShopAP</span>
+        </a>
+        <span role="status" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm shrink-0">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">location_on</span>
+          <span>India Only</span>
+        </span>
+      </div>
+
+      <!-- Centered Auth Card -->
+      <section class="p-6 sm:p-8 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-5 shadow-sm">
+        <header class="flex flex-col gap-1">
+          <h1 id="auth-heading" class="font-headline text-headline-lg text-light-on-surface">Welcome back</h1>
+          <p id="auth-subheading" class="font-body text-body-md text-light-on-surface-variant">Sign in to track your pet inquiries, saved accessories bag, and vet bookings.</p>
+        </header>
+
+        <!-- Sign-in Method Switcher (Email / +91 Mobile) -->
+        <div id="method-switcher" class="grid grid-cols-2 gap-1 p-1 rounded-full bg-light-surface-container-low border border-light-outline-variant" role="tablist" aria-label="Sign in method">
+          <button type="button" role="tab" aria-selected="true" id="tab-email" onclick="switchClientTab('email')" class="py-2 px-4 rounded-full bg-light-primary text-light-on-primary font-label text-label-md transition-colors">
+            Email
+          </button>
+          <button type="button" role="tab" aria-selected="false" id="tab-phone" onclick="switchClientTab('phone')" class="py-2 px-4 rounded-full text-light-on-surface-variant font-label text-label-md transition-colors hover:text-light-on-surface">
+            +91 Mobile
+          </button>
+        </div>
+
+        <!-- Email & Password Form -->
+        <form id="form-email" class="flex flex-col gap-4">
+          <div class="flex flex-col gap-1">
+            <label for="client-email" class="font-label text-label-md text-light-on-surface">Email address</label>
+            <input id="client-email" type="email" required placeholder="ananya@example.com" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-2">
+              <label for="client-password" class="font-label text-label-md text-light-on-surface">Password</label>
+              <a href="#forgot" onclick="showForgotNote(event)" class="font-label text-label-sm text-light-primary hover:underline">Forgot password?</a>
+            </div>
+            <div class="relative">
+              <input id="client-password" type="password" required placeholder="Enter your password" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest pl-3 pr-10 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
+              <button type="button" aria-label="Toggle password visibility" onclick="togglePassword('client-password', this)" class="absolute inset-y-0 right-2 inline-flex items-center justify-center px-1.5 text-light-on-surface-variant hover:text-light-on-surface">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full inline-flex items-center justify-center px-6 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg transition-colors hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+            Sign In to PetShopAP
+          </button>
+        </form>
+
+        <!-- +91 Mobile Login Form -->
+        <form id="form-phone" hidden class="flex flex-col gap-4">
+          <div class="flex flex-col gap-1">
+            <label for="client-phone" class="font-label text-label-md text-light-on-surface">Indian mobile number</label>
+            <div class="flex items-center gap-1.5">
+              <span class="inline-flex items-center px-3 py-2.5 rounded-md border border-light-outline-variant bg-light-surface-container-low font-mono text-mono-md text-light-on-surface">+91</span>
+              <input id="client-phone" type="tel" required pattern="[0-9\s]{10,12}" placeholder="98450 11234" class="flex-1 rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="client-phone-password" class="font-label text-label-md text-light-on-surface">Password</label>
+            <div class="relative">
+              <input id="client-phone-password" type="password" required placeholder="Enter your password" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest pl-3 pr-10 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
+              <button type="button" aria-label="Toggle password visibility" onclick="togglePassword('client-phone-password', this)" class="absolute inset-y-0 right-2 inline-flex items-center justify-center px-1.5 text-light-on-surface-variant hover:text-light-on-surface">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full inline-flex items-center justify-center px-6 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg transition-colors hover:bg-light-primary-container">
+            Sign In with Mobile
+          </button>
+        </form>
+
+        <!-- Sign Up Form (toggled via Create Account) -->
+        <form id="form-signup" hidden class="flex flex-col gap-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="su-name" class="block font-label text-label-sm mb-1">Full Name</label>
+              <input id="su-name" type="text" required placeholder="Priya Sharma" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md focus:border-light-primary focus:ring-light-primary" />
+            </div>
+            <div>
+              <label for="su-phone" class="block font-label text-label-sm mb-1">Mobile (+91)</label>
+              <input id="su-phone" type="tel" required placeholder="98XXXXXXXX" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md focus:border-light-primary focus:ring-light-primary" />
+            </div>
+          </div>
+
+          <div>
+            <label for="su-email" class="block font-label text-label-sm mb-1">Email Address</label>
+            <input id="su-email" type="email" required placeholder="priya@example.com" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md focus:border-light-primary focus:ring-light-primary" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="su-city" class="block font-label text-label-sm mb-1">City (India)</label>
+              <input id="su-city" list="login-cities" required placeholder="e.g. Meerut" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md focus:border-light-primary focus:ring-light-primary" />
+              <datalist id="login-cities"></datalist>
+            </div>
+            <div>
+              <label for="su-pincode" class="block font-label text-label-sm mb-1">PIN Code</label>
+              <input id="su-pincode" type="text" maxlength="6" placeholder="250001" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-mono text-body-md focus:border-light-primary focus:ring-light-primary" />
+            </div>
+          </div>
+
+          <div>
+            <label for="su-password" class="block font-label text-label-sm mb-1">Password (min 6 chars)</label>
+            <input id="su-password" type="password" required minlength="6" placeholder="Create password" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md focus:border-light-primary focus:ring-light-primary" />
+          </div>
+
+          <button type="submit" class="w-full inline-flex items-center justify-center px-6 py-3 rounded-full bg-light-secondary text-white font-label text-label-lg hover:opacity-90 mt-1">
+            Create PetShopAP Account
+          </button>
+        </form>
+
+        <!-- Inline Feedback -->
+        <p id="client-auth-feedback" hidden class="rounded-lg px-3.5 py-2.5 font-body text-body-sm text-center"></p>
+
+        <!-- Demo Client Helper -->
+        <div id="demo-client-hint" class="rounded-lg bg-light-surface-container-low border border-light-outline-variant px-3.5 py-2.5 flex items-center justify-between gap-2 text-[12px] text-light-on-surface-variant">
+          <span class="truncate">Demo: <span class="font-mono text-light-on-surface">ananya@example.com</span> / <span class="font-mono text-light-on-surface">client123</span></span>
+          <button type="button" onclick="fillDemoClient()" class="font-label text-light-secondary hover:underline shrink-0">Auto-fill</button>
+        </div>
+
+        <footer class="pt-4 border-t border-light-outline-variant flex items-center justify-between gap-2">
+          <span id="footer-prompt" class="font-body text-body-sm text-light-on-surface-variant">New to PetShopAP?</span>
+          <button id="footer-toggle-btn" type="button" onclick="toggleSignupMode()" class="font-label text-label-md text-light-primary hover:underline">Create Account</button>
+        </footer>
+      </section>
+
+      <!-- Bottom Switcher to Admin Portal -->
+      <div class="flex items-center justify-between gap-4 px-1">
+        <a href="/" class="inline-flex items-center gap-1 font-label text-label-md text-light-on-surface-variant hover:text-light-primary">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          <span>Back to Storefront</span>
+        </a>
+        <a href="/admin-login" class="font-label text-label-md text-light-primary hover:underline">Vet Admin Login</a>
+      </div>
+
+      <p class="text-center font-body text-[12px] text-light-on-surface-variant">
+        Clinic Helpline: <a href="tel:+919837282800" class="font-mono text-light-on-surface hover:underline">+91 9837282800</a> • Dr. Ashok Panwar
+      </p>
+
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/login.js"></script>
+</body>
+</html>

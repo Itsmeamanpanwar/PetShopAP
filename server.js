@@ -1,0 +1,1105 @@
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { URL } = require('url');
+
+const {
+  readDb,
+  writeDb,
+  genId,
+  nowIso,
+  hashPassword,
+  verifyPassword,
+  logActivity,
+  sanitizeUser
+} = require('./lib/db');
+const { INDIAN_CITIES, findCity, checkServiceEligibility } = require('./lib/geo');
+
+const PORT = Number(process.env.PORT) || 3000;
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const UPLOAD_DIR = path.join(PUBLIC_DIR, 'images', 'uploads');
+const COOKIE_NAME = 'petshopap_sid';
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2'
+};
+
+function sendJson(res, status, data, extraHeaders = {}) {
+  const body = JSON.stringify(data);
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    ...extraHeaders
+  });
+  res.end(body);
+}
+
+function parseCookies(req) {
+  const header = req.headers.cookie || '';
+  const out = {};
+  header.split(';').forEach(pair => {
+    const idx = pair.indexOf('=');
+    if (idx === -1) return;
+    const k = pair.slice(0, idx).trim();
+    const v = pair.slice(idx + 1).trim();
+    if (k) out[k] = decodeURIComponent(v);
+  });
+  return out;
+}
+
+function normalizePhone(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+  return digits;
+}
+
+function readBody(req, maxBytes = 6 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    let total = 0;
+    const chunks = [];
+    req.on('data', chunk => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        reject(new Error('Request payload too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      const str = Buffer.concat(chunks).toString('utf-8');
+      if (!str) return resolve({});
+      try {
+        resolve(JSON.parse(str));
+      } catch {
+        reject(new Error('Invalid JSON body'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function getSession(req, db) {
+  const cookies = parseCookies(req);
+  const token = cookies[COOKIE_NAME];
+  if (!token) return null;
+  const now = Date.now();
+  const s = (db.sessions || []).find(x => x.token === token);
+  if (!s) return null;
+  if (new Date(s.expiresAt).getTime() < now) {
+    db.sessions = db.sessions.filter(x => x.token !== token);
+    writeDb(db);
+    return null;
+  }
+  const user = db.users.find(u => u.id === s.userId);
+  if (!user) return null;
+  return { session: s, user };
+}
+
+function createSession(res, db, userId) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
+  db.sessions = (db.sessions || []).filter(s => new Date(s.expiresAt).getTime() > Date.now());
+  db.sessions.push({ token, userId, createdAt: nowIso(), expiresAt });
+  writeDb(db);
+  return `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`;
+}
+
+function clearSessionCookie(res, req, db) {
+  const cookies = parseCookies(req);
+  const token = cookies[COOKIE_NAME];
+  if (token) {
+    db.sessions = (db.sessions || []).filter(s => s.token !== token);
+    writeDb(db);
+  }
+  return `${COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`;
+}
+
+function requireAuth(req, res, db) {
+  const found = getSession(req, db);
+  if (!found) {
+    sendJson(res, 401, { error: 'Please log in to continue.' });
+    return null;
+  }
+  return found;
+}
+
+function requireAdmin(req, res, db) {
+  const found = requireAuth(req, res, db);
+  if (!found) return null;
+  if (found.user.role !== 'admin') {
+    sendJson(res, 403, { error: 'Admin access required (Dr. Ashok Panwar only).' });
+    return null;
+  }
+  return found;
+}
+
+function isValidPrice(val) {
+  const n = Number(val);
+  return Number.isFinite(n) && n >= 0 && n <= 10000000;
+}
+
+function isValidImagePath(url) {
+  if (!url) return true;
+  if (typeof url !== 'string') return false;
+  return url.startsWith('/images/') || url.startsWith('https://') || url.startsWith('http://');
+}
+
+function enrichCart(userId, db) {
+  const cart = db.carts[userId];
+  if (!cart || !Array.isArray(cart.items)) return { userId, items: [], subtotal: 0, updatedAt: null };
+  const items = [];
+  for (const row of cart.items) {
+    const acc = db.accessories.find(a => a.id === row.accessoryId);
+    if (!acc) continue;
+    const qty = Math.max(1, Math.min(99, parseInt(row.qty, 10) || 1));
+    items.push({
+      accessoryId: acc.id,
+      name: acc.name,
+      price: acc.price,
+      stock: acc.stock,
+      qty,
+      lineTotal: acc.price * qty,
+      image: acc.image
+    });
+  }
+  const subtotal = items.reduce((s, it) => s + it.lineTotal, 0);
+  return {
+    userId,
+    items,
+    subtotal,
+    updatedAt: cart.updatedAt,
+    reminderSentAt: cart.reminderSentAt || null
+  };
+}
+
+function serveStatic(req, res, pathname) {
+  const aliases = {
+    '/': 'index.html',
+    '/home': 'index.html',
+    '/login': 'login.html',
+    '/admin-login': 'admin-login.html',
+    '/account': 'account.html',
+    '/admin': 'admin.html'
+  };
+  const rel = aliases[pathname] || pathname.replace(/^\/+/, '');
+  const resolved = path.resolve(PUBLIC_DIR, rel);
+  if (!resolved.startsWith(PUBLIC_DIR)) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
+  }
+  fs.stat(resolved, (err, stat) => {
+    if (err || !stat.isFile()) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Not Found');
+      return;
+    }
+    const ext = path.extname(resolved).toLowerCase();
+    res.writeHead(200, {
+      'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600'
+    });
+    fs.createReadStream(resolved).pipe(res);
+  });
+}
+
+async function handleApi(req, res, urlObj) {
+  const method = req.method;
+  const pathname = urlObj.pathname;
+  const db = readDb();
+
+  // ---- PUBLIC BOOTSTRAP ----
+  if (method === 'GET' && pathname === '/api/bootstrap') {
+    const auth = getSession(req, db);
+    const cart = auth ? enrichCart(auth.user.id, db) : null;
+    return sendJson(res, 200, {
+      settings: db.settings,
+      pets: db.pets,
+      accessories: db.accessories,
+      services: db.services,
+      cities: INDIAN_CITIES.map(c => ({ name: c.name, state: c.state, pincodePrefix: c.pincodePrefix })),
+      user: auth ? sanitizeUser(auth.user) : null,
+      cart
+    });
+  }
+
+  // ---- PUBLIC 200 KM SERVICE RANGE CHECK ----
+  if (method === 'GET' && pathname === '/api/check-range') {
+    const city = urlObj.searchParams.get('city') || '';
+    const manualDistance = urlObj.searchParams.get('manualDistance');
+    const result = checkServiceEligibility(city, db.settings, manualDistance);
+    return sendJson(res, 200, {
+      ...result,
+      panIndiaPetsAndAccessories: true,
+      clinicCity: db.settings.clinicCity,
+      doctorPhone: db.settings.phone
+    });
+  }
+
+  // ---- AUTH ----
+  if (method === 'POST' && pathname === '/api/auth/register') {
+    const body = await readBody(req);
+    const name = String(body.name || '').trim();
+    const email = String(body.email || '').trim().toLowerCase();
+    const phoneRaw = String(body.phone || '').trim();
+    const phoneNorm = normalizePhone(phoneRaw);
+    const password = String(body.password || '');
+    const city = String(body.city || '').trim() || 'New Delhi';
+    const state = String(body.state || '').trim() || (findCity(city)?.state || 'India');
+    const pincode = String(body.pincode || '').trim();
+    const address = String(body.address || '').trim();
+
+    if (name.length < 2) return sendJson(res, 400, { error: 'Please enter your full name.' });
+    if (!email.includes('@') || !email.includes('.')) return sendJson(res, 400, { error: 'Please enter a valid email address.' });
+    if (phoneNorm.length < 10) return sendJson(res, 400, { error: 'Please enter a valid 10-digit Indian phone number.' });
+    if (password.length < 6) return sendJson(res, 400, { error: 'Password must be at least 6 characters.' });
+    if (db.users.some(u => u.email.toLowerCase() === email)) {
+      return sendJson(res, 409, { error: 'An account with this email already exists. Please sign in.' });
+    }
+    if (db.users.some(u => normalizePhone(u.phone) === phoneNorm)) {
+      return sendJson(res, 409, { error: 'An account with this phone number already exists. Please sign in.' });
+    }
+
+    const formattedPhone = phoneRaw.startsWith('+91') ? phoneRaw : `+91 ${phoneNorm.slice(-10)}`;
+    const newUser = {
+      id: genId('usr'),
+      name,
+      email,
+      phone: formattedPhone,
+      city,
+      state,
+      pincode,
+      address,
+      role: 'client',
+      passwordHash: hashPassword(password),
+      createdAt: nowIso(),
+      lastActiveAt: nowIso()
+    };
+    db.users.push(newUser);
+    logActivity(db, {
+      userId: newUser.id,
+      clientName: newUser.name,
+      city: newUser.city,
+      type: 'account',
+      summary: `New client registered from ${newUser.city}`,
+      value: 0
+    });
+    const cookie = createSession(res, db, newUser.id);
+    return sendJson(res, 201, { user: sanitizeUser(newUser) }, { 'Set-Cookie': cookie });
+  }
+
+  if (method === 'POST' && pathname === '/api/auth/login') {
+    const body = await readBody(req);
+    const identifier = String(body.identifier || body.email || '').trim();
+    const password = String(body.password || '');
+    const idLower = identifier.toLowerCase();
+    const idPhone = normalizePhone(identifier);
+
+    const user = db.users.find(u =>
+      u.email.toLowerCase() === idLower ||
+      (idPhone.length >= 10 && normalizePhone(u.phone) === idPhone)
+    );
+    if (!user || !verifyPassword(password, user.passwordHash)) {
+      return sendJson(res, 401, { error: 'Invalid email/phone or password.' });
+    }
+    if (body.expectedRole === 'admin' && user.role !== 'admin') {
+      return sendJson(res, 403, { error: 'This account does not have admin privileges.' });
+    }
+    user.lastActiveAt = nowIso();
+    logActivity(db, {
+      userId: user.id,
+      clientName: user.name,
+      city: user.city,
+      type: 'login',
+      summary: user.role === 'admin' ? 'Admin signed into clinic console' : 'Client signed in',
+      value: 0
+    });
+    const cookie = createSession(res, db, user.id);
+    return sendJson(res, 200, {
+      user: sanitizeUser(user),
+      cart: enrichCart(user.id, db)
+    }, { 'Set-Cookie': cookie });
+  }
+
+  if (method === 'POST' && pathname === '/api/auth/logout') {
+    const cookie = clearSessionCookie(res, req, db);
+    return sendJson(res, 200, { ok: true }, { 'Set-Cookie': cookie });
+  }
+
+  if (method === 'GET' && pathname === '/api/auth/me') {
+    const auth = getSession(req, db);
+    if (!auth) return sendJson(res, 200, { user: null, cart: null });
+    return sendJson(res, 200, {
+      user: sanitizeUser(auth.user),
+      cart: enrichCart(auth.user.id, db)
+    });
+  }
+
+  if (method === 'PATCH' && pathname === '/api/auth/profile') {
+    const auth = requireAuth(req, res, db);
+    if (!auth) return;
+    const body = await readBody(req);
+    const u = auth.user;
+    if (body.name && String(body.name).trim().length >= 2) u.name = String(body.name).trim();
+    if (body.phone && normalizePhone(body.phone).length >= 10) u.phone = String(body.phone).trim();
+    if (body.city) {
+      u.city = String(body.city).trim();
+      const matched = findCity(u.city);
+      if (matched) u.state = matched.state;
+    }
+    if (body.state) u.state = String(body.state).trim();
+    if (body.pincode !== undefined) u.pincode = String(body.pincode).trim();
+    if (body.address !== undefined) u.address = String(body.address).trim();
+    u.lastActiveAt = nowIso();
+    writeDb(db);
+    return sendJson(res, 200, { user: sanitizeUser(u) });
+  }
+
+  if (method === 'POST' && pathname === '/api/auth/change-password') {
+    const auth = requireAuth(req, res, db);
+    if (!auth) return;
+    const body = await readBody(req);
+    if (!verifyPassword(body.currentPassword || '', auth.user.passwordHash)) {
+      return sendJson(res, 400, { error: 'Current password is incorrect.' });
+    }
+    if (String(body.newPassword || '').length < 6) {
+      return sendJson(res, 400, { error: 'New password must be at least 6 characters.' });
+    }
+    auth.user.passwordHash = hashPassword(body.newPassword);
+    writeDb(db);
+    return sendJson(res, 200, { ok: true, message: 'Password updated successfully.' });
+  }
+
+  // ---- CLIENT CART ----
+  if (method === 'GET' && pathname === '/api/cart') {
+    const auth = requireAuth(req, res, db);
+    if (!auth) return;
+    return sendJson(res, 200, enrichCart(auth.user.id, db));
+  }
+
+  if (method === 'PUT' && pathname === '/api/cart') {
+    const auth = requireAuth(req, res, db);
+    if (!auth) return;
+    const body = await readBody(req);
+    const incoming = Array.isArray(body.items) ? body.items : [];
+    const cleaned = [];
+    for (const row of incoming) {
+      const acc = db.accessories.find(a => a.id === row.accessoryId);
+      if (!acc) continue;
+      const qty = Math.max(0, Math.min(99, parseInt(row.qty, 10) || 0));
+      if (qty > 0) {
+        cleaned.push({ accessoryId: acc.id, name: acc.name, price: acc.price, qty, image: acc.image });
+      }
+    }
+    if (cleaned.length === 0) {
+      delete db.carts[auth.user.id];
+    } else {
+      db.carts[auth.user.id] = {
+        userId: auth.user.id,
+        updatedAt: nowIso(),
+        reminderSentAt: null,
+        items: cleaned
+      };
+      const sum = cleaned.reduce((s, x) => s + x.price * x.qty, 0);
+      const summaryItems = cleaned.map(x => `${x.qty > 1 ? x.qty + '× ' : ''}${x.name}`).join(', ');
+      logActivity(db, {
+        userId: auth.user.id,
+        clientName: auth.user.name,
+        city: auth.user.city,
+        type: 'cart',
+        summary: `Updated cart: ${summaryItems}`.slice(0, 140),
+        value: sum
+      });
+    }
+    writeDb(db);
+    return sendJson(res, 200, enrichCart(auth.user.id, db));
+  }
+
+  // ---- CLIENT ORDERS (PAN-INDIA ACCESSORIES) ----
+  if (method === 'POST' && pathname === '/api/orders') {
+    const auth = requireAuth(req, res, db);
+    if (!auth) return;
+    const body = await readBody(req);
+    const cart = enrichCart(auth.user.id, db);
+    if (!cart.items.length) {
+      return sendJson(res, 400, { error: 'Your cart is empty.' });
+    }
+    const city = String(body.city || auth.user.city || '').trim();
+    const state = String(body.state || auth.user.state || findCity(city)?.state || 'India').trim();
+    const pincode = String(body.pincode || auth.user.pincode || '').replace(/\D/g, '');
+    const address = String(body.address || auth.user.address || '').trim();
+    const phone = String(body.phone || auth.user.phone || '').trim();
+    const paymentMethod = String(body.paymentMethod || 'COD / UPI on Delivery').trim();
+
+    if (!city || !address) return sendJson(res, 400, { error: 'Please provide your delivery city and full address.' });
+    if (pincode.length !== 6) return sendJson(res, 400, { error: 'Please enter a valid 6-digit Indian PIN code.' });
+
+    // Stock check
+    for (const item of cart.items) {
+      const acc = db.accessories.find(a => a.id === item.accessoryId);
+      if (!acc) return sendJson(res, 400, { error: `${item.name} is no longer available.` });
+      if (acc.stock < item.qty) {
+        return sendJson(res, 400, { error: `Only ${acc.stock} left in stock for ${acc.name}.` });
+      }
+    }
+    // Deduct stock
+    for (const item of cart.items) {
+      const acc = db.accessories.find(a => a.id === item.accessoryId);
+      acc.stock = Math.max(0, acc.stock - item.qty);
+    }
+
+    const subtotal = cart.subtotal;
+    const freeThreshold = Number(db.settings.freeShippingThreshold) || 1499;
+    const shippingFee = subtotal >= freeThreshold ? 0 : (Number(db.settings.standardShippingFee) || 149);
+    const total = subtotal + shippingFee;
+    const orderNum = 1001 + db.orders.length;
+
+    const order = {
+      id: `ORD-${orderNum}`,
+      userId: auth.user.id,
+      clientName: auth.user.name,
+      clientPhone: phone,
+      items: cart.items.map(i => ({ accessoryId: i.accessoryId, name: i.name, price: i.price, qty: i.qty })),
+      subtotal,
+      shippingFee,
+      total,
+      city,
+      state,
+      pincode,
+      address,
+      paymentMethod,
+      status: 'pending',
+      deliveryScope: 'Pan-India Accessory Delivery',
+      createdAt: nowIso()
+    };
+    db.orders.unshift(order);
+    delete db.carts[auth.user.id];
+
+    logActivity(db, {
+      userId: auth.user.id,
+      clientName: auth.user.name,
+      city,
+      type: 'order',
+      summary: `Placed pan-India order ${order.id} (${order.items.length} item${order.items.length > 1 ? 's' : ''})`,
+      value: total
+    });
+    writeDb(db);
+    return sendJson(res, 201, { order, cart: enrichCart(auth.user.id, db) });
+  }
+
+  // ---- CLIENT PET INQUIRY / ADOPTION / BUY (PAN-INDIA) ----
+  if (method === 'POST' && pathname === '/api/inquiries') {
+    const auth = requireAuth(req, res, db);
+    if (!auth) return;
+    const body = await readBody(req);
+    const pet = db.pets.find(p => p.id === body.petId);
+    if (!pet) return sendJson(res, 404, { error: 'Selected pet was not found.' });
+    if (pet.status !== 'available') {
+      return sendJson(res, 400, { error: `${pet.name} is currently ${pet.status}.` });
+    }
+    const city = String(body.city || auth.user.city || '').trim();
+    const pincode = String(body.pincode || auth.user.pincode || '').replace(/\D/g, '');
+    const phone = String(body.phone || auth.user.phone || '').trim();
+    const deliveryType = String(body.deliveryType || 'Pan-India Safe Handover').trim();
+    const notes = String(body.notes || '').trim();
+
+    if (!city) return sendJson(res, 400, { error: 'Please enter your city in India.' });
+    if (pincode.length !== 6) return sendJson(res, 400, { error: 'Please enter a valid 6-digit Indian PIN code.' });
+
+    const inq = {
+      id: `INQ-${201 + db.inquiries.length}`,
+      userId: auth.user.id,
+      clientName: auth.user.name,
+      clientPhone: phone,
+      clientCity: city,
+      pincode,
+      petId: pet.id,
+      petName: pet.name,
+      petBreed: pet.breed,
+      listingType: pet.listingType,
+      price: pet.price,
+      deliveryType,
+      notes,
+      status: 'pending',
+      createdAt: nowIso()
+    };
+    db.inquiries.unshift(inq);
+    logActivity(db, {
+      userId: auth.user.id,
+      clientName: auth.user.name,
+      city,
+      type: 'inquiry',
+      summary: `${pet.listingType === 'adopt' ? 'Requested to adopt' : 'Inquired to buy'} ${pet.name} (${pet.breed})`,
+      value: pet.price
+    });
+    writeDb(db);
+    return sendJson(res, 201, { inquiry: inq });
+  }
+
+  // ---- CLIENT SERVICE BOOKING (STRICT 200 KM RANGE CHECK) ----
+  if (method === 'POST' && pathname === '/api/bookings') {
+    const auth = requireAuth(req, res, db);
+    if (!auth) return;
+    const body = await readBody(req);
+    const service = db.services.find(s => s.id === body.serviceId);
+    if (!service) return sendJson(res, 404, { error: 'Selected service was not found.' });
+
+    const city = String(body.city || auth.user.city || '').trim();
+    const address = String(body.address || auth.user.address || '').trim();
+    const pincode = String(body.pincode || auth.user.pincode || '').replace(/\D/g, '');
+    const phone = String(body.phone || auth.user.phone || '').trim();
+    const petDetails = String(body.petDetails || '').trim();
+    const preferredDate = String(body.preferredDate || '').trim();
+    const preferredSlot = String(body.preferredSlot || 'Morning (10 AM – 1 PM)').trim();
+    const manualDistance = body.manualDistance !== undefined ? body.manualDistance : null;
+
+    if (!city || !address) return sendJson(res, 400, { error: 'Please provide your city and visit address.' });
+    if (pincode.length !== 6) return sendJson(res, 400, { error: 'Please enter a valid 6-digit Indian PIN code.' });
+    if (!preferredDate) return sendJson(res, 400, { error: 'Please pick a preferred appointment date.' });
+
+    const eligibility = checkServiceEligibility(city, db.settings, manualDistance);
+    if (!eligibility.eligible) {
+      return sendJson(res, 400, {
+        error: eligibility.message,
+        eligibility
+      });
+    }
+
+    const booking = {
+      id: `SRV-${301 + db.bookings.length}`,
+      userId: auth.user.id,
+      clientName: auth.user.name,
+      clientPhone: phone,
+      clientCity: eligibility.city || city,
+      clientState: eligibility.state || 'India',
+      address,
+      pincode,
+      serviceId: service.id,
+      serviceName: service.name,
+      price: service.price,
+      petDetails,
+      preferredDate,
+      preferredSlot,
+      distanceKm: eligibility.distanceKm,
+      status: 'pending',
+      createdAt: nowIso()
+    };
+    db.bookings.unshift(booking);
+    logActivity(db, {
+      userId: auth.user.id,
+      clientName: auth.user.name,
+      city: booking.clientCity,
+      type: 'booking',
+      summary: `Booked ${service.name} (${booking.distanceKm} km away)`,
+      value: service.price
+    });
+    writeDb(db);
+    return sendJson(res, 201, { booking, eligibility });
+  }
+
+  // ---- CLIENT ACCOUNT DATA ----
+  if (method === 'GET' && pathname === '/api/my-account') {
+    const auth = requireAuth(req, res, db);
+    if (!auth) return;
+    const uid = auth.user.id;
+    return sendJson(res, 200, {
+      user: sanitizeUser(auth.user),
+      cart: enrichCart(uid, db),
+      orders: db.orders.filter(o => o.userId === uid),
+      inquiries: db.inquiries.filter(i => i.userId === uid),
+      bookings: db.bookings.filter(b => b.userId === uid)
+    });
+  }
+
+  // ================= ADMIN API =================
+  if (pathname.startsWith('/api/admin/')) {
+    const auth = requireAdmin(req, res, db);
+    if (!auth) return;
+
+    // Overview snapshot
+    if (method === 'GET' && pathname === '/api/admin/overview') {
+      const clients = db.users
+        .filter(u => u.role === 'client')
+        .map(u => {
+          const safe = sanitizeUser(u);
+          const cart = enrichCart(u.id, db);
+          const userOrders = db.orders.filter(o => o.userId === u.id);
+          const userInqs = db.inquiries.filter(i => i.userId === u.id);
+          const userBookings = db.bookings.filter(b => b.userId === u.id);
+          return {
+            ...safe,
+            ordersCount: userOrders.length,
+            totalSpent: userOrders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + o.total, 0),
+            inquiriesCount: userInqs.length,
+            bookingsCount: userBookings.length,
+            cartItemCount: cart.items.reduce((s, x) => s + x.qty, 0),
+            cartTotal: cart.subtotal
+          };
+        });
+
+      const activeCarts = Object.keys(db.carts)
+        .map(uid => {
+          const u = db.users.find(x => x.id === uid);
+          const cart = enrichCart(uid, db);
+          if (!u || !cart.items.length) return null;
+          return {
+            ...cart,
+            clientName: u.name,
+            clientPhone: u.phone,
+            clientEmail: u.email,
+            clientCity: u.city
+          };
+        })
+        .filter(Boolean)
+        .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+
+      const revenueOrders = db.orders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + o.total, 0);
+      const revenueBookings = db.bookings.filter(b => b.status === 'confirmed' || b.status === 'completed').reduce((s, b) => s + b.price, 0);
+
+      return sendJson(res, 200, {
+        settings: db.settings,
+        stats: {
+          totalClients: clients.length,
+          totalPets: db.pets.length,
+          availablePets: db.pets.filter(p => p.status === 'available').length,
+          totalAccessories: db.accessories.length,
+          totalServices: db.services.length,
+          activeCartsCount: activeCarts.length,
+          activeCartsValue: activeCarts.reduce((s, c) => s + c.subtotal, 0),
+          pendingOrders: db.orders.filter(o => o.status === 'pending').length,
+          totalOrders: db.orders.length,
+          pendingInquiries: db.inquiries.filter(i => i.status === 'pending').length,
+          pendingBookings: db.bookings.filter(b => b.status === 'pending').length,
+          totalRevenue: revenueOrders + revenueBookings
+        },
+        pets: db.pets,
+        accessories: db.accessories,
+        services: db.services,
+        orders: db.orders,
+        inquiries: db.inquiries,
+        bookings: db.bookings,
+        activeCarts,
+        clients,
+        activities: db.activities.slice(0, 80),
+        cities: INDIAN_CITIES
+      });
+    }
+
+    // Upload image
+    if (method === 'POST' && pathname === '/api/admin/upload') {
+      const body = await readBody(req);
+      const dataUrl = String(body.dataUrl || '');
+      const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/);
+      if (!match) {
+        return sendJson(res, 400, { error: 'Please upload a valid PNG, JPG, or WEBP image.' });
+      }
+      const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
+      const buf = Buffer.from(match[2], 'base64');
+      if (buf.length > 4 * 1024 * 1024) {
+        return sendJson(res, 400, { error: 'Image must be smaller than 4 MB.' });
+      }
+      if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+      const filename = `up_${Date.now()}_${crypto.randomBytes(3).toString('hex')}.${ext}`;
+      fs.writeFileSync(path.join(UPLOAD_DIR, filename), buf);
+      return sendJson(res, 201, { url: `/images/uploads/${filename}` });
+    }
+
+    // ---- PETS CRUD ----
+    if (method === 'POST' && pathname === '/api/admin/pets') {
+      const b = await readBody(req);
+      if (!b.name || !b.breed) return sendJson(res, 400, { error: 'Pet name and breed are required.' });
+      if (!isValidPrice(b.price ?? 0)) return sendJson(res, 400, { error: 'Enter a valid non-negative price.' });
+      if (!isValidImagePath(b.image)) return sendJson(res, 400, { error: 'Invalid image URL.' });
+      const listingType = b.listingType === 'buy' ? 'buy' : 'adopt';
+      const pet = {
+        id: genId('pet'),
+        name: String(b.name).trim(),
+        species: String(b.species || 'Dog').trim(),
+        breed: String(b.breed).trim(),
+        listingType,
+        price: listingType === 'adopt' ? Number(b.price || 0) : Number(b.price || 0),
+        age: String(b.age || '').trim(),
+        gender: String(b.gender || 'Male').trim(),
+        city: String(b.city || db.settings.clinicCity).trim(),
+        vaccinated: Boolean(b.vaccinated),
+        sterilized: Boolean(b.sterilized),
+        kciRegistered: Boolean(b.kciRegistered),
+        status: ['available', 'reserved', 'adopted', 'sold'].includes(b.status) ? b.status : 'available',
+        image: b.image ? String(b.image).trim() : '/images/pet-bruno.jpg',
+        description: String(b.description || '').trim(),
+        createdAt: nowIso()
+      };
+      db.pets.unshift(pet);
+      logActivity(db, {
+        userId: auth.user.id,
+        clientName: auth.user.name,
+        city: pet.city,
+        type: 'admin',
+        summary: `Added pet: ${pet.name} (${pet.breed}) — ₹${pet.price}`,
+        value: pet.price
+      });
+      writeDb(db);
+      return sendJson(res, 201, { pet });
+    }
+
+    const petMatch = pathname.match(/^\/api\/admin\/pets\/([^/]+)$/);
+    if (petMatch) {
+      const pid = decodeURIComponent(petMatch[1]);
+      const idx = db.pets.findIndex(p => p.id === pid);
+      if (idx === -1) return sendJson(res, 404, { error: 'Pet not found.' });
+      if (method === 'PATCH') {
+        const b = await readBody(req);
+        const p = db.pets[idx];
+        if (b.name !== undefined) p.name = String(b.name).trim();
+        if (b.species !== undefined) p.species = String(b.species).trim();
+        if (b.breed !== undefined) p.breed = String(b.breed).trim();
+        if (b.listingType !== undefined) p.listingType = b.listingType === 'buy' ? 'buy' : 'adopt';
+        if (b.price !== undefined) {
+          if (!isValidPrice(b.price)) return sendJson(res, 400, { error: 'Invalid price.' });
+          p.price = Number(b.price);
+        }
+        if (b.age !== undefined) p.age = String(b.age).trim();
+        if (b.gender !== undefined) p.gender = String(b.gender).trim();
+        if (b.city !== undefined) p.city = String(b.city).trim();
+        if (b.vaccinated !== undefined) p.vaccinated = Boolean(b.vaccinated);
+        if (b.sterilized !== undefined) p.sterilized = Boolean(b.sterilized);
+        if (b.kciRegistered !== undefined) p.kciRegistered = Boolean(b.kciRegistered);
+        if (b.status && ['available', 'reserved', 'adopted', 'sold'].includes(b.status)) p.status = b.status;
+        if (b.image !== undefined && isValidImagePath(b.image)) p.image = String(b.image).trim() || p.image;
+        if (b.description !== undefined) p.description = String(b.description).trim();
+        logActivity(db, {
+          userId: auth.user.id,
+          clientName: auth.user.name,
+          city: p.city,
+          type: 'admin',
+          summary: `Updated pet: ${p.name} (₹${p.price}, ${p.status})`,
+          value: p.price
+        });
+        writeDb(db);
+        return sendJson(res, 200, { pet: p });
+      }
+      if (method === 'DELETE') {
+        const [removed] = db.pets.splice(idx, 1);
+        logActivity(db, {
+          userId: auth.user.id,
+          clientName: auth.user.name,
+          city: removed.city,
+          type: 'admin',
+          summary: `Deleted pet listing: ${removed.name}`,
+          value: 0
+        });
+        writeDb(db);
+        return sendJson(res, 200, { ok: true });
+      }
+    }
+
+    // ---- ACCESSORIES CRUD ----
+    if (method === 'POST' && pathname === '/api/admin/accessories') {
+      const b = await readBody(req);
+      if (!b.name) return sendJson(res, 400, { error: 'Accessory name is required.' });
+      if (!isValidPrice(b.price)) return sendJson(res, 400, { error: 'Enter a valid price.' });
+      if (!isValidImagePath(b.image)) return sendJson(res, 400, { error: 'Invalid image URL.' });
+      const acc = {
+        id: genId('acc'),
+        name: String(b.name).trim(),
+        category: String(b.category || 'Essentials').trim(),
+        subtitle: String(b.subtitle || '').trim(),
+        price: Number(b.price),
+        stock: Math.max(0, parseInt(b.stock, 10) || 0),
+        image: b.image ? String(b.image).trim() : '/images/acc-bed.jpg',
+        description: String(b.description || '').trim(),
+        createdAt: nowIso()
+      };
+      db.accessories.unshift(acc);
+      logActivity(db, {
+        userId: auth.user.id,
+        clientName: auth.user.name,
+        city: db.settings.clinicCity,
+        type: 'admin',
+        summary: `Added accessory: ${acc.name} — ₹${acc.price}`,
+        value: acc.price
+      });
+      writeDb(db);
+      return sendJson(res, 201, { accessory: acc });
+    }
+
+    const accMatch = pathname.match(/^\/api\/admin\/accessories\/([^/]+)$/);
+    if (accMatch) {
+      const aid = decodeURIComponent(accMatch[1]);
+      const idx = db.accessories.findIndex(a => a.id === aid);
+      if (idx === -1) return sendJson(res, 404, { error: 'Accessory not found.' });
+      if (method === 'PATCH') {
+        const b = await readBody(req);
+        const a = db.accessories[idx];
+        if (b.name !== undefined) a.name = String(b.name).trim();
+        if (b.category !== undefined) a.category = String(b.category).trim();
+        if (b.subtitle !== undefined) a.subtitle = String(b.subtitle).trim();
+        if (b.price !== undefined) {
+          if (!isValidPrice(b.price)) return sendJson(res, 400, { error: 'Invalid price.' });
+          a.price = Number(b.price);
+        }
+        if (b.stock !== undefined) a.stock = Math.max(0, parseInt(b.stock, 10) || 0);
+        if (b.image !== undefined && isValidImagePath(b.image)) a.image = String(b.image).trim() || a.image;
+        if (b.description !== undefined) a.description = String(b.description).trim();
+        logActivity(db, {
+          userId: auth.user.id,
+          clientName: auth.user.name,
+          city: db.settings.clinicCity,
+          type: 'admin',
+          summary: `Updated accessory: ${a.name} (₹${a.price}, stock ${a.stock})`,
+          value: a.price
+        });
+        writeDb(db);
+        return sendJson(res, 200, { accessory: a });
+      }
+      if (method === 'DELETE') {
+        const [removed] = db.accessories.splice(idx, 1);
+        logActivity(db, {
+          userId: auth.user.id,
+          clientName: auth.user.name,
+          city: db.settings.clinicCity,
+          type: 'admin',
+          summary: `Deleted accessory: ${removed.name}`,
+          value: 0
+        });
+        writeDb(db);
+        return sendJson(res, 200, { ok: true });
+      }
+    }
+
+    // ---- SERVICES CRUD ----
+    if (method === 'POST' && pathname === '/api/admin/services') {
+      const b = await readBody(req);
+      if (!b.name) return sendJson(res, 400, { error: 'Service name is required.' });
+      if (!isValidPrice(b.price)) return sendJson(res, 400, { error: 'Enter a valid price.' });
+      if (!isValidImagePath(b.image)) return sendJson(res, 400, { error: 'Invalid image URL.' });
+      const srv = {
+        id: genId('srv'),
+        name: String(b.name).trim(),
+        category: String(b.category || 'Veterinary').trim(),
+        price: Number(b.price),
+        duration: String(b.duration || '30 mins').trim(),
+        homeVisit: b.homeVisit !== undefined ? Boolean(b.homeVisit) : true,
+        image: b.image ? String(b.image).trim() : '/images/hero-vet.jpg',
+        description: String(b.description || '').trim(),
+        createdAt: nowIso()
+      };
+      db.services.unshift(srv);
+      logActivity(db, {
+        userId: auth.user.id,
+        clientName: auth.user.name,
+        city: db.settings.clinicCity,
+        type: 'admin',
+        summary: `Added service: ${srv.name} — ₹${srv.price}`,
+        value: srv.price
+      });
+      writeDb(db);
+      return sendJson(res, 201, { service: srv });
+    }
+
+    const srvMatch = pathname.match(/^\/api\/admin\/services\/([^/]+)$/);
+    if (srvMatch) {
+      const sid = decodeURIComponent(srvMatch[1]);
+      const idx = db.services.findIndex(s => s.id === sid);
+      if (idx === -1) return sendJson(res, 404, { error: 'Service not found.' });
+      if (method === 'PATCH') {
+        const b = await readBody(req);
+        const s = db.services[idx];
+        if (b.name !== undefined) s.name = String(b.name).trim();
+        if (b.category !== undefined) s.category = String(b.category).trim();
+        if (b.price !== undefined) {
+          if (!isValidPrice(b.price)) return sendJson(res, 400, { error: 'Invalid price.' });
+          s.price = Number(b.price);
+        }
+        if (b.duration !== undefined) s.duration = String(b.duration).trim();
+        if (b.homeVisit !== undefined) s.homeVisit = Boolean(b.homeVisit);
+        if (b.image !== undefined && isValidImagePath(b.image)) s.image = String(b.image).trim() || s.image;
+        if (b.description !== undefined) s.description = String(b.description).trim();
+        logActivity(db, {
+          userId: auth.user.id,
+          clientName: auth.user.name,
+          city: db.settings.clinicCity,
+          type: 'admin',
+          summary: `Updated service: ${s.name} (₹${s.price})`,
+          value: s.price
+        });
+        writeDb(db);
+        return sendJson(res, 200, { service: s });
+      }
+      if (method === 'DELETE') {
+        const [removed] = db.services.splice(idx, 1);
+        logActivity(db, {
+          userId: auth.user.id,
+          clientName: auth.user.name,
+          city: db.settings.clinicCity,
+          type: 'admin',
+          summary: `Deleted service: ${removed.name}`,
+          value: 0
+        });
+        writeDb(db);
+        return sendJson(res, 200, { ok: true });
+      }
+    }
+
+    // ---- ORDER STATUS ----
+    const ordMatch = pathname.match(/^\/api\/admin\/orders\/([^/]+)$/);
+    if (ordMatch && method === 'PATCH') {
+      const ord = db.orders.find(o => o.id === decodeURIComponent(ordMatch[1]));
+      if (!ord) return sendJson(res, 404, { error: 'Order not found.' });
+      const b = await readBody(req);
+      if (['pending', 'confirmed', 'dispatched', 'delivered', 'cancelled'].includes(b.status)) {
+        ord.status = b.status;
+        logActivity(db, {
+          userId: auth.user.id,
+          clientName: auth.user.name,
+          city: ord.city,
+          type: 'admin',
+          summary: `Marked order ${ord.id} (${ord.clientName}) as ${ord.status}`,
+          value: ord.total
+        });
+        writeDb(db);
+      }
+      return sendJson(res, 200, { order: ord });
+    }
+
+    // ---- INQUIRY STATUS ----
+    const inqMatch = pathname.match(/^\/api\/admin\/inquiries\/([^/]+)$/);
+    if (inqMatch && method === 'PATCH') {
+      const inq = db.inquiries.find(i => i.id === decodeURIComponent(inqMatch[1]));
+      if (!inq) return sendJson(res, 404, { error: 'Inquiry not found.' });
+      const b = await readBody(req);
+      if (['pending', 'contacted', 'scheduled', 'approved', 'completed', 'rejected'].includes(b.status)) {
+        inq.status = b.status;
+        // Optionally mark pet adopted/sold when completed
+        if (b.status === 'completed') {
+          const pet = db.pets.find(p => p.id === inq.petId);
+          if (pet) pet.status = pet.listingType === 'adopt' ? 'adopted' : 'sold';
+        }
+        logActivity(db, {
+          userId: auth.user.id,
+          clientName: auth.user.name,
+          city: inq.clientCity,
+          type: 'admin',
+          summary: `Updated inquiry ${inq.id} (${inq.petName}) → ${inq.status}`,
+          value: inq.price
+        });
+        writeDb(db);
+      }
+      return sendJson(res, 200, { inquiry: inq });
+    }
+
+    // ---- BOOKING STATUS ----
+    const bkMatch = pathname.match(/^\/api\/admin\/bookings\/([^/]+)$/);
+    if (bkMatch && method === 'PATCH') {
+      const bk = db.bookings.find(x => x.id === decodeURIComponent(bkMatch[1]));
+      if (!bk) return sendJson(res, 404, { error: 'Booking not found.' });
+      const b = await readBody(req);
+      if (['pending', 'confirmed', 'completed', 'cancelled'].includes(b.status)) {
+        bk.status = b.status;
+        logActivity(db, {
+          userId: auth.user.id,
+          clientName: auth.user.name,
+          city: bk.clientCity,
+          type: 'admin',
+          summary: `Updated booking ${bk.id} (${bk.serviceName}) → ${bk.status}`,
+          value: bk.price
+        });
+        writeDb(db);
+      }
+      return sendJson(res, 200, { booking: bk });
+    }
+
+    // ---- CART REMINDER ----
+    const cartMatch = pathname.match(/^\/api\/admin\/carts\/([^/]+)\/reminder$/);
+    if (cartMatch && method === 'POST') {
+      const uid = decodeURIComponent(cartMatch[1]);
+      if (!db.carts[uid]) return sendJson(res, 404, { error: 'Cart not found.' });
+      db.carts[uid].reminderSentAt = nowIso();
+      const client = db.users.find(u => u.id === uid);
+      logActivity(db, {
+        userId: auth.user.id,
+        clientName: auth.user.name,
+        city: client?.city || 'India',
+        type: 'admin',
+        summary: `Sent care reminder to ${client?.name || 'client'} for active cart`,
+        value: enrichCart(uid, db).subtotal
+      });
+      writeDb(db);
+      return sendJson(res, 200, { ok: true, reminderSentAt: db.carts[uid].reminderSentAt });
+    }
+
+    // ---- SETTINGS ----
+    if (method === 'PATCH' && pathname === '/api/admin/settings') {
+      const b = await readBody(req);
+      const s = db.settings;
+      const textFields = ['brandName', 'doctorName', 'credentials', 'phone', 'email', 'registrationNo', 'clinicAddress', 'clinicCity', 'clinicState', 'timings', 'experienceYears'];
+      for (const f of textFields) {
+        if (b[f] !== undefined && String(b[f]).trim() !== '') s[f] = String(b[f]).trim();
+      }
+      if (b.clinicCity) {
+        const matched = findCity(b.clinicCity);
+        if (matched && b.clinicLat === undefined) {
+          s.clinicLat = matched.lat;
+          s.clinicLng = matched.lng;
+          s.clinicState = matched.state;
+        }
+      }
+      if (b.clinicLat !== undefined && Number.isFinite(Number(b.clinicLat))) s.clinicLat = Number(b.clinicLat);
+      if (b.clinicLng !== undefined && Number.isFinite(Number(b.clinicLng))) s.clinicLng = Number(b.clinicLng);
+      if (b.serviceRadiusKm !== undefined && Number(b.serviceRadiusKm) > 0) s.serviceRadiusKm = Math.round(Number(b.serviceRadiusKm));
+      if (b.freeShippingThreshold !== undefined && isValidPrice(b.freeShippingThreshold)) s.freeShippingThreshold = Number(b.freeShippingThreshold);
+      if (b.standardShippingFee !== undefined && isValidPrice(b.standardShippingFee)) s.standardShippingFee = Number(b.standardShippingFee);
+      if (b.petTransportFee !== undefined && isValidPrice(b.petTransportFee)) s.petTransportFee = Number(b.petTransportFee);
+      logActivity(db, {
+        userId: auth.user.id,
+        clientName: auth.user.name,
+        city: s.clinicCity,
+        type: 'admin',
+        summary: `Updated clinic settings (${s.clinicCity}, ${s.serviceRadiusKm} km service radius)`,
+        value: 0
+      });
+      writeDb(db);
+      return sendJson(res, 200, { settings: s });
+    }
+  }
+
+  return sendJson(res, 404, { error: `API route not found: ${method} ${pathname}` });
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    if (urlObj.pathname.startsWith('/api/')) {
+      await handleApi(req, res, urlObj);
+    } else {
+      serveStatic(req, res, urlObj.pathname);
+    }
+  } catch (err) {
+    console.error('Server error:', err);
+    sendJson(res, 500, { error: err.message || 'Internal server error' });
+  }
+});
+
+// Initialize DB file on boot
+readDb();
+
+server.listen(PORT, () => {
+  console.log(`\n  🐾 PetShopAP — Dr. Ashok Panwar (+91 9837282800)`);
+  console.log(`  Storefront : http://localhost:${PORT}/`);
+  console.log(`  Login Page : http://localhost:${PORT}/login`);
+  console.log(`  Client Hub : http://localhost:${PORT}/account`);
+  console.log(`  Admin Panel: http://localhost:${PORT}/admin\n`);
+});

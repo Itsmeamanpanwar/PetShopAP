@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vet Admin Sign In — PetShopAP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/js/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <main class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-md flex flex-col gap-6">
+
+      <!-- Clinic Brand Header -->
+      <div class="flex items-center justify-between gap-4">
+        <a href="/" class="flex items-center gap-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded-full">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-primary text-light-on-primary shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">pets</span>
+          </span>
+          <span class="font-headline text-headline-sm text-light-on-surface">PetShopAP</span>
+        </a>
+        <span role="status" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm shrink-0">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified_user</span>
+          <span>Clinic Portal</span>
+        </span>
+      </div>
+
+      <!-- Centered Admin Auth Card -->
+      <section class="p-6 sm:p-8 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-5 shadow-sm">
+        <header class="flex flex-col gap-1">
+          <div class="flex items-center gap-1.5 text-light-secondary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">stethoscope</span>
+            <span class="font-label text-label-md">Dr. Ashok Panwar • Admin Access</span>
+          </div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface">Vet Admin Sign In</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant">Manage pets, accessories, services, prices, orders, live client carts, and activities.</p>
+        </header>
+
+        <form id="admin-login-form" class="flex flex-col gap-4">
+          <div class="flex flex-col gap-1">
+            <label for="admin-id" class="font-label text-label-md text-light-on-surface">Clinic Email or Mobile Number</label>
+            <input id="admin-id" type="text" required placeholder="admin@petshopap.in or 9837282800" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-2">
+              <label for="admin-password" class="font-label text-label-md text-light-on-surface">Password</label>
+              <a href="#reset" onclick="showAdminReset(event)" class="font-label text-label-sm text-light-primary hover:underline">Reset Password</a>
+            </div>
+            <div class="relative">
+              <input id="admin-password" type="password" required placeholder="Enter clinic password" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest pl-3 pr-10 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
+              <button type="button" aria-label="Toggle password visibility" onclick="toggleAdminPassword(this)" class="absolute inset-y-0 right-2 inline-flex items-center justify-center px-1.5 text-light-on-surface-variant hover:text-light-on-surface">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="admin-remember" type="checkbox" checked class="rounded-sm border-light-outline-variant text-light-primary focus:ring-light-primary" />
+            <span class="font-body text-body-sm text-light-on-surface-variant">Keep me signed in on this clinic device</span>
+          </label>
+
+          <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg transition-colors hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+            <span>Sign In to Vet Admin</span>
+          </button>
+        </form>
+
+        <!-- Demo Hint -->
+        <div class="rounded-lg bg-light-surface-container-low border border-light-outline-variant px-3.5 py-2.5 flex items-center justify-between gap-2 text-[12px] text-light-on-surface-variant">
+          <span class="truncate">Initial: <span class="font-mono text-light-on-surface">9837282800</span> / <span class="font-mono text-light-on-surface">panwar2026</span></span>
+          <button type="button" onclick="fillDemoAdmin()" class="font-label text-light-secondary hover:underline shrink-0">Auto-fill</button>
+        </div>
+
+        <div id="admin-auth-feedback" hidden class="p-3.5 rounded-lg flex items-center justify-between gap-2 text-body-sm"></div>
+
+        <footer class="pt-4 border-t border-light-outline-variant flex items-center justify-between gap-2">
+          <span class="font-mono text-mono-sm text-light-on-surface-variant">+91 9837282800</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">India Clinic Network Only</span>
+        </footer>
+      </section>
+
+      <!-- Bottom Navigation Links -->
+      <div class="flex items-center justify-between gap-4 px-1">
+        <a href="/" class="inline-flex items-center gap-1 font-label text-label-md text-light-on-surface-variant hover:text-light-primary">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          <span>Back to Storefront</span>
+        </a>
+        <a href="/login" class="font-label text-label-md text-light-primary hover:underline">Client Sign In</a>
+      </div>
+
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script>
+    const API = window.PanwarAPI;
+
+    function toggleAdminPassword(btn) {
+      const input = document.getElementById('admin-password');
+      const icon = btn.querySelector('.material-symbols-outlined');
+      if (!input || !icon) return;
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = 'visibility_off';
+      } else {
+        input.type = 'password';
+        icon.textContent = 'visibility';
+      }
+    }
+
+    function showFeedback(text, isError = false) {
+      const box = document.getElementById('admin-auth-feedback');
+      box.className = isError
+        ? 'p-3.5 rounded-lg bg-light-error-container text-light-on-error-container text-body-sm'
+        : 'p-3.5 rounded-lg bg-light-secondary-container text-light-on-secondary-container text-body-sm flex items-center justify-between gap-2';
+      box.innerHTML = isError
+        ? API.esc(text)
+        : `<span>${API.esc(text)}</span><a href="/admin" class="font-label underline shrink-0">Open Dashboard</a>`;
+      box.removeAttribute('hidden');
+    }
+
+    function showAdminReset(event) {
+      event.preventDefault();
+      showFeedback('Change or reset your admin password in Clinic Settings after signing in.');
+    }
+
+    function fillDemoAdmin() {
+      document.getElementById('admin-id').value = '9837282800';
+      document.getElementById('admin-password').value = 'panwar2026';
+    }
+
+    document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await API.request('/api/auth/login', {
+          method: 'POST',
+          body: {
+            identifier: document.getElementById('admin-id').value.trim(),
+            password: document.getElementById('admin-password').value,
+            expectedRole: 'admin'
+          }
+        });
+        showFeedback('Verified Dr. Ashok Panwar — Opening...');
+        setTimeout(() => { window.location.href = '/admin'; }, 300);
+      } catch (err) {
+        showFeedback(err.message, true);
+      }
+    });
+
+    // If already signed in as admin, offer quick redirect
+    API.request('/api/auth/me').then(res => {
+      if (res.user && res.user.role === 'admin') {
+        showFeedback(`Signed in as ${res.user.name}`);
+      }
+    }).catch(() => {});
+  </script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Account — PetShopAP | Dr. Ashok Panwar</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/js/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col">
+
+  <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant">
+    <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin h-20 flex items-center justify-between gap-4">
+      <a href="/" class="flex items-center gap-2.5">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-primary text-light-on-primary">
+          <span class="material-symbols-outlined text-[20px]">pets</span>
+        </span>
+        <div class="flex flex-col leading-tight">
+          <span class="font-headline text-headline-sm">PetShopAP</span>
+          <span class="font-label text-[11px] text-light-on-surface-variant">Client Account</span>
+        </div>
+      </a>
+      <div class="flex items-center gap-2.5">
+        <a id="acc-admin-btn" hidden href="/admin" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">
+          <span class="material-symbols-outlined text-[17px]">admin_panel_settings</span>
+          <span>Admin Panel</span>
+        </a>
+        <a href="/" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-primary hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[17px]">storefront</span>
+          <span>Storefront</span>
+        </a>
+        <button id="logout-btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container">
+          <span class="material-symbols-outlined text-[17px]">logout</span>
+          <span>Logout</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-md sm:px-page-margin py-10 flex flex-col gap-8">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="font-headline text-display-md-mobile md:text-display-md text-light-on-surface" id="acc-greeting">Hello!</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant">Track your accessory orders, pet adoption/buy requests, vet service bookings, and saved cart.</p>
+      </div>
+      <a href="tel:+919837282800" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">
+        <span class="material-symbols-outlined text-[18px]">call</span>
+        <span>Dr. Ashok Panwar: +91 9837282800</span>
+      </a>
+    </div>
+
+    <!-- Summary Row -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="p-5 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant">
+        <span class="font-label text-label-md text-light-on-surface-variant">Accessory Orders</span>
+        <p id="stat-orders" class="font-headline text-display-md-mobile text-light-on-surface mt-1">0</p>
+      </div>
+      <div class="p-5 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant">
+        <span class="font-label text-label-md text-light-on-surface-variant">Pet Inquiries</span>
+        <p id="stat-inquiries" class="font-headline text-display-md-mobile text-light-on-surface mt-1">0</p>
+      </div>
+      <div class="p-5 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant">
+        <span class="font-label text-label-md text-light-on-surface-variant">Vet Service Bookings</span>
+        <p id="stat-bookings" class="font-headline text-display-md-mobile text-light-on-surface mt-1">0</p>
+      </div>
+      <div class="p-5 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant">
+        <span class="font-label text-label-md text-light-on-surface-variant">Saved Cart Items</span>
+        <p id="stat-cart" class="font-headline text-display-md-mobile text-light-secondary mt-1">0</p>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div class="lg:col-span-8 flex flex-col gap-6">
+        <!-- Orders -->
+        <section class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4">
+          <h2 class="font-headline text-headline-md">My Accessory Orders (All India)</h2>
+          <div id="my-orders-list" class="flex flex-col gap-3"></div>
+        </section>
+
+        <!-- Pet Inquiries -->
+        <section class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4">
+          <h2 class="font-headline text-headline-md">My Pet Adoption &amp; Buy Requests</h2>
+          <div id="my-inquiries-list" class="flex flex-col gap-3"></div>
+        </section>
+
+        <!-- Service Bookings -->
+        <section class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4">
+          <h2 class="font-headline text-headline-md">My Veterinary Service Bookings</h2>
+          <div id="my-bookings-list" class="flex flex-col gap-3"></div>
+        </section>
+      </div>
+
+      <!-- Profile & Saved Cart -->
+      <aside class="lg:col-span-4 flex flex-col gap-6">
+        <section class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-headline-sm">My Cart</h2>
+            <a href="/#accessories" class="text-label-sm text-light-secondary hover:underline">Shop more</a>
+          </div>
+          <div id="my-cart-list" class="flex flex-col gap-2.5"></div>
+        </section>
+
+        <section class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4">
+          <h2 class="font-headline text-headline-sm">Profile &amp; Delivery Address</h2>
+          <form id="profile-form" class="flex flex-col gap-3">
+            <div>
+              <label class="block font-label text-label-sm mb-1">Full Name</label>
+              <input id="pf-name" type="text" required class="w-full rounded-lg border-light-outline-variant text-body-sm" />
+            </div>
+            <div>
+              <label class="block font-label text-label-sm mb-1">Phone</label>
+              <input id="pf-phone" type="tel" required class="w-full rounded-lg border-light-outline-variant text-body-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block font-label text-label-sm mb-1">City</label>
+                <input id="pf-city" type="text" required class="w-full rounded-lg border-light-outline-variant text-body-sm" />
+              </div>
+              <div>
+                <label class="block font-label text-label-sm mb-1">PIN Code</label>
+                <input id="pf-pincode" type="text" maxlength="6" class="w-full rounded-lg border-light-outline-variant font-mono text-body-sm" />
+              </div>
+            </div>
+            <div>
+              <label class="block font-label text-label-sm mb-1">Address</label>
+              <textarea id="pf-address" rows="2" class="w-full rounded-lg border-light-outline-variant text-body-sm"></textarea>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container">
+              Save Profile
+            </button>
+          </form>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/account.js"></script>
+</body>
+</html>

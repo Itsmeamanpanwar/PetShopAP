@@ -1,0 +1,14 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log
+
+# Node
+node_modules/
+.env
+.env.*
+
+# Runtime database & temp files (auto-seeded by lib/db.js on first start)
+data/store.json
+data/*.tmp
+public/images/uploads/

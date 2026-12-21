@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — Dr. Ashok Panwar | PetShopAP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/js/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col lg:flex-row">
+
+  <!-- Left Admin Sidebar -->
+  <aside class="lg:w-64 lg:min-h-screen lg:sticky lg:top-0 lg:h-screen shrink-0 bg-light-surface-container-low border-b lg:border-b-0 lg:border-r border-light-outline-variant p-4 lg:p-5 flex flex-col justify-between gap-4">
+    <div class="flex flex-col gap-5">
+      <div class="flex items-center justify-between gap-2">
+        <a href="/" class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-primary text-light-on-primary shrink-0">
+            <span class="material-symbols-outlined text-[20px]">pets</span>
+          </span>
+          <div class="flex flex-col leading-tight">
+            <span class="font-headline text-headline-sm">PetShopAP</span>
+            <span class="font-label text-[11px] text-light-secondary">Admin Console</span>
+          </div>
+        </a>
+      </div>
+
+      <nav aria-label="Admin sections" class="flex flex-row lg:flex-col gap-1 overflow-x-auto thin-scroll pb-1 lg:pb-0">
+        <button data-tab="overview" class="admin-nav-btn inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md shrink-0 text-left">
+          <span class="material-symbols-outlined text-[19px]">dashboard</span>
+          <span>Overview &amp; Activity</span>
+        </button>
+        <button data-tab="pets" class="admin-nav-btn inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md shrink-0 text-left">
+          <span class="material-symbols-outlined text-[19px]">pets</span>
+          <span>Pets</span>
+        </button>
+        <button data-tab="accessories" class="admin-nav-btn inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md shrink-0 text-left">
+          <span class="material-symbols-outlined text-[19px]">inventory_2</span>
+          <span>Accessories</span>
+        </button>
+        <button data-tab="services" class="admin-nav-btn inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md shrink-0 text-left">
+          <span class="material-symbols-outlined text-[19px]">stethoscope</span>
+          <span>Vet Services</span>
+        </button>
+        <button data-tab="orders" class="admin-nav-btn inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md shrink-0 text-left">
+          <span class="material-symbols-outlined text-[19px]">local_shipping</span>
+          <span>Orders</span>
+          <span id="nav-badge-orders" class="ml-auto px-1.5 py-0.5 rounded-full text-[10px] bg-light-secondary-container text-light-on-secondary-container hidden">0</span>
+        </button>
+        <button data-tab="carts" class="admin-nav-btn inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md shrink-0 text-left">
+          <span class="material-symbols-outlined text-[19px]">shopping_bag</span>
+          <span>Live Carts</span>
+          <span id="nav-badge-carts" class="ml-auto px-1.5 py-0.5 rounded-full text-[10px] bg-light-surface-variant text-light-on-surface hidden">0</span>
+        </button>
+        <button data-tab="inquiries" class="admin-nav-btn inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md shrink-0 text-left">
+          <span class="material-symbols-outlined text-[19px]">favorite</span>
+          <span>Pet Inquiries</span>
+          <span id="nav-badge-inquiries" class="ml-auto px-1.5 py-0.5 rounded-full text-[10px] bg-light-secondary-container text-light-on-secondary-container hidden">0</span>
+        </button>
+        <button data-tab="bookings" class="admin-nav-btn inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md shrink-0 text-left">
+          <span class="material-symbols-outlined text-[19px]">event_available</span>
+          <span>Service Bookings</span>
+          <span id="nav-badge-bookings" class="ml-auto px-1.5 py-0.5 rounded-full text-[10px] bg-light-secondary-container text-light-on-secondary-container hidden">0</span>
+        </button>
+        <button data-tab="clients" class="admin-nav-btn inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md shrink-0 text-left">
+          <span class="material-symbols-outlined text-[19px]">group</span>
+          <span>Clients</span>
+        </button>
+        <button data-tab="settings" class="admin-nav-btn inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md shrink-0 text-left">
+          <span class="material-symbols-outlined text-[19px]">settings</span>
+          <span>Clinic Settings</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Doctor Card -->
+    <div class="hidden lg:flex flex-col gap-1.5 p-3.5 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-light-secondary"></span>
+        <span id="side-doc-name" class="font-label text-label-md text-light-on-surface">Dr. Ashok Panwar</span>
+      </div>
+      <span id="side-doc-phone" class="font-mono text-mono-sm text-light-on-surface-variant">+91 9837282800</span>
+      <span id="side-doc-city" class="font-body text-[12px] text-light-on-surface-variant">New Delhi • 200 km</span>
+      <button id="admin-logout-btn" type="button" class="mt-2 inline-flex items-center justify-center gap-1.5 py-1.5 rounded-full bg-light-surface-container-low text-light-primary text-label-sm hover:bg-light-surface-container">
+        <span class="material-symbols-outlined text-[15px]">logout</span>
+        <span>Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
+      <div class="min-w-0">
+        <h1 id="admin-page-title" class="font-headline text-headline-md text-light-on-surface truncate">Overview &amp; Client Activity</h1>
+        <p class="font-body text-body-sm text-light-on-surface-variant hidden sm:block">Manage Dr. Ashok Panwar's catalog, pricing, orders, active carts, and clients</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="loadAdminData(true)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-primary font-label text-label-sm hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[16px]">refresh</span>
+          <span class="hidden sm:inline">Refresh</span>
+        </button>
+        <a href="/" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container">
+          <span class="material-symbols-outlined text-[16px]">storefront</span>
+          <span>View Storefront</span>
+        </a>
+      </div>
+    </header>
+
+    <main id="admin-content" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto flex flex-col gap-6">
+      <div class="py-16 text-center text-light-on-surface-variant">Loading Dr. Ashok Panwar's clinic dashboard...</div>
+    </main>
+  </div>
+
+  <!-- Generic CRUD Modal -->
+  <div id="crud-modal" hidden class="fixed inset-0 z-50 bg-light-on-surface/55 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-xl rounded-2xl bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4 my-auto max-h-[92vh] overflow-y-auto thin-scroll">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="crud-modal-title" class="font-headline text-headline-md text-light-on-surface">Edit Item</h3>
+        <button type="button" onclick="closeCrudModal()" class="w-9 h-9 rounded-full bg-light-surface-container-low flex items-center justify-center hover:bg-light-surface-container">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <div id="crud-modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PetShopAP — Dr. Ashok Panwar | Vet-Verified Pets, Accessories &amp; Services</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/js/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col">
+
+  <!-- Top Utility Strip -->
+  <div class="bg-light-primary text-light-on-primary text-label-sm">
+    <div
+      class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[15px]">local_shipping</span>
+          <span>Pets &amp; Accessories: <strong>All-India Delivery</strong></span>
+        </span>
+        <span class="hidden sm:inline opacity-40">•</span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[15px]">distance</span>
+          <span>Vet Services: <strong id="top-radius-label">Within 200 km</strong></span>
+        </span>
+      </div>
+      <div class="flex items-center gap-4">
+        <a id="top-phone-link" href="tel:+919837282800"
+          class="inline-flex items-center gap-1 hover:underline font-mono text-[12px]">
+          <span class="material-symbols-outlined text-[14px]">call</span>
+          <span id="top-phone-text">+91 9837282800</span>
+        </a>
+        <a href="/admin-login"
+          class="hidden md:inline-flex items-center gap-1 text-light-on-primary-container hover:text-white transition-colors">
+          <span class="material-symbols-outlined text-[14px]">admin_panel_settings</span>
+          <span>Admin</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Site Navigation -->
+  <header class="sticky top-0 z-30 bg-light-surface/95 backdrop-blur border-b border-light-outline-variant">
+    <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin h-20 flex items-center justify-between gap-4">
+      <a href="#top"
+        class="flex items-center gap-2.5 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded-full">
+        <span
+          class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary text-light-on-primary">
+          <span class="material-symbols-outlined text-[22px]">pets</span>
+        </span>
+        <div class="flex flex-col leading-tight">
+          <span id="nav-brand" class="font-headline text-headline-sm text-light-on-surface">PetShopAP</span>
+          <span id="nav-doctor" class="font-label text-[11px] text-light-on-surface-variant">Dr. Ashok Panwar</span>
+        </div>
+      </a>
+
+      <nav aria-label="Primary" class="hidden lg:flex items-center gap-7">
+        <a href="#pets"
+          class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors">Adopt
+          &amp; Buy</a>
+        <a href="#accessories"
+          class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors">Accessories</a>
+        <a href="#services"
+          class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors">Vet
+          Services</a>
+        <a href="#range-checker"
+          class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors">Coverage</a>
+        <a href="#clinic"
+          class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors">Clinic</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <!-- Auth Slot (replaced dynamically) -->
+        <div id="nav-auth-slot" class="flex items-center gap-2">
+          <a href="/login"
+            class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-primary font-label text-label-md hover:bg-light-surface-container-low transition-colors">
+            <span class="material-symbols-outlined text-[18px]">person</span>
+            <span>Login</span>
+          </a>
+        </div>
+
+        <!-- Cart Bag Button -->
+        <button id="cart-open-btn" type="button" aria-label="Open shopping cart"
+          class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors">
+          <span class="material-symbols-outlined text-[20px]">shopping_bag</span>
+          <span id="cart-badge"
+            class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded-full bg-light-secondary text-white font-label text-[11px] tabular-nums">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="flex-1">
+
+    <!-- Hero Section -->
+    <section class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin pt-10 pb-12 lg:pt-14 lg:pb-16">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        <div class="lg:col-span-6 flex flex-col gap-5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
+              <span class="material-symbols-outlined text-[15px]">verified</span>
+              <span id="hero-doctor-badge">Dr. Ashok Panwar • BVSc &amp; AH</span>
+            </span>
+            <span
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface-variant text-light-on-surface-variant font-label text-label-sm">
+              <span class="material-symbols-outlined text-[15px]">public</span>
+              <span>Pan-India Delivery</span>
+            </span>
+          </div>
+
+          <h1 class="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface tracking-tight">
+            Trusted vet care, healthy pets &amp; daily essentials.
+          </h1>
+
+          <p class="font-body text-body-lg text-light-on-surface-variant max-w-prose">
+            Personally overseen by <strong class="text-light-on-surface" id="hero-doctor-name">Dr. Ashok
+              Panwar</strong>. Adopt a rescued companion, bring home a vet-checked pet, or order daily accessories
+            delivered across India — plus in-person veterinary services within <strong class="text-light-on-surface"
+              id="hero-radius-text">200 km</strong>.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a href="#pets"
+              class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
+              <span class="material-symbols-outlined text-[20px]">pets</span>
+              <span>Explore Pets</span>
+            </a>
+            <a href="#services"
+              class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-light-secondary text-white font-label text-label-lg hover:opacity-90 transition-opacity">
+              <span class="material-symbols-outlined text-[20px]">stethoscope</span>
+              <span>Book Vet Service</span>
+            </a>
+            <a id="hero-call-link" href="tel:+919837282800"
+              class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-primary font-label text-label-lg hover:bg-light-surface-container-low transition-colors">
+              <span class="material-symbols-outlined text-[19px]">call</span>
+              <span id="hero-phone-text">+91 9837282800</span>
+            </a>
+          </div>
+
+          <div class="grid grid-cols-3 gap-4 pt-4 border-t border-light-outline-variant max-w-lg">
+            <div>
+              <p class="font-headline text-headline-sm text-light-primary">All India</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Pet &amp; accessory delivery</p>
+            </div>
+            <div>
+              <p id="hero-stat-radius" class="font-headline text-headline-sm text-light-secondary">200 km</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Vet service radius</p>
+            </div>
+            <div>
+              <p id="hero-stat-exp" class="font-headline text-headline-sm text-light-primary">30+ yrs</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Clinical experience</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6">
+          <div
+            class="rounded-xl overflow-hidden border border-light-outline-variant bg-light-surface-container-lowest shadow-sm">
+            <img src="/images/hero-vet.jpg"
+              alt="Dr. Ashok Panwar examining a healthy dog at his sunlit veterinary clinic"
+              class="w-full aspect-[16/10] object-cover" />
+            <div
+              class="p-4 sm:p-5 bg-light-surface-container-lowest border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <span class="inline-block w-2.5 h-2.5 rounded-full bg-light-secondary shrink-0"></span>
+                <div>
+                  <p class="font-label text-label-md text-light-on-surface" id="hero-card-doc">Dr. Ashok Panwar —
+                    Veterinary Clinic</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant" id="hero-card-timings">Mon–Sat: 9:30
+                    AM – 7:30 PM IST</p>
+                </div>
+              </div>
+              <a id="hero-whatsapp-link" href="https://wa.me/919837282800" target="_blank" rel="noopener"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm hover:opacity-90">
+                <span class="material-symbols-outlined text-[16px]">chat</span>
+                <span>WhatsApp Dr. Panwar</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trust & Delivery Policy Band -->
+    <section id="clinic" class="bg-light-surface-container-low border-y border-light-outline-variant py-10">
+      <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="flex items-start gap-4">
+          <span
+            class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-secondary-container text-light-on-secondary-container shrink-0">
+            <span class="material-symbols-outlined text-[22px]">vaccines</span>
+          </span>
+          <div>
+            <h2 class="font-headline text-headline-sm text-light-on-surface">Vet-Certified Health Records</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant mt-1">Every pet is physically screened,
+              vaccinated, and dewormed under Dr. Ashok Panwar before handover.</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-4">
+          <span
+            class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-secondary-container text-light-on-secondary-container shrink-0">
+            <span class="material-symbols-outlined text-[22px]">local_shipping</span>
+          </span>
+          <div>
+            <h2 class="font-headline text-headline-sm text-light-on-surface">All-India Pets &amp; Accessories</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant mt-1">Safe, tracked accessory shipping across
+              India (free above <span id="trust-free-ship">₹1,499</span>) and climate-safe pet handovers nationwide.</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-4">
+          <span
+            class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-secondary-container text-light-on-secondary-container shrink-0">
+            <span class="material-symbols-outlined text-[22px]">distance</span>
+          </span>
+          <div>
+            <h2 class="font-headline text-headline-sm text-light-on-surface">Services Within <span id="trust-radius">200
+                km</span></h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant mt-1">Home visits, vaccinations, grooming,
+              and urgent care available within 200 km of our clinic base city (<span id="trust-clinic-city">New
+                Delhi</span>).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live 200km Service Range Checker -->
+    <section id="range-checker" class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin pt-12">
+      <div
+        class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="flex flex-col gap-1.5 max-w-xl">
+          <span
+            class="inline-flex items-center gap-1.5 font-label text-label-sm text-light-secondary uppercase tracking-wider">
+            <span class="material-symbols-outlined text-[16px]">my_location</span>
+            <span>Check Availability For Your City</span>
+          </span>
+          <h2 class="font-headline text-headline-md text-light-on-surface">Are veterinary services available in your
+            area?</h2>
+          <p class="font-body text-body-sm text-light-on-surface-variant">
+            Pets &amp; accessories ship across <strong>all of India</strong>. In-person vet services cover <strong><span
+                id="checker-radius">200 km</span></strong> around <strong><span id="checker-base-city">New
+                Delhi</span></strong>.
+          </p>
+        </div>
+
+        <div class="flex-1 max-w-xl w-full flex flex-col gap-3">
+          <form id="range-check-form" class="flex flex-col sm:flex-row gap-2.5">
+            <input list="indian-cities-list" id="range-city-input"
+              placeholder="Enter your city (e.g. Meerut, Noida, Jaipur, Mumbai)"
+              class="flex-1 rounded-full border-light-outline-variant bg-light-surface px-4 py-2.5 text-body-md focus:border-light-primary focus:ring-light-primary" />
+            <datalist id="indian-cities-list"></datalist>
+            <button type="submit"
+              class="inline-flex items-center justify-center gap-1.5 px-6 py-2.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors shrink-0">
+              <span class="material-symbols-outlined text-[18px]">search</span>
+              <span>Check Range</span>
+            </button>
+          </form>
+          <div id="range-result-box" hidden class="rounded-lg p-3.5 text-body-sm border flex items-start gap-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pets Section (Adopt & Buy/Rehome) -->
+    <section id="pets" class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin py-14">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div>
+          <span class="font-label text-label-sm text-light-secondary uppercase tracking-wider">Pan-India Safe
+            Delivery</span>
+          <h2 class="font-headline text-display-md-mobile md:text-display-md text-light-on-surface mt-1">Adopt or Buy a
+            Vet-Checked Pet</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant mt-1">Every companion includes signed health
+            records &amp; post-adoption guidance from Dr. Ashok Panwar.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter pets">
+          <button type="button" data-pet-filter="all"
+            class="pet-filter-chip px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-md transition-colors">All
+            Pets</button>
+          <button type="button" data-pet-filter="adopt"
+            class="pet-filter-chip px-4 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low">Adopt
+            (₹0)</button>
+          <button type="button" data-pet-filter="buy"
+            class="pet-filter-chip px-4 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low">Buy
+            / Rehome</button>
+          <button type="button" data-pet-filter="Dog"
+            class="pet-filter-chip px-4 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low">Dogs</button>
+          <button type="button" data-pet-filter="Cat"
+            class="pet-filter-chip px-4 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low">Cats</button>
+          <button type="button" data-pet-filter="Rabbit"
+            class="pet-filter-chip px-4 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low">Rabbits</button>
+        </div>
+      </div>
+
+      <div id="pets-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="col-span-full py-12 text-center text-light-on-surface-variant">Loading vet-verified pets...</div>
+      </div>
+    </section>
+
+    <!-- Accessories Catalog -->
+    <section id="accessories" class="bg-light-surface-container-low border-y border-light-outline-variant py-14">
+      <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+          <div>
+            <span class="font-label text-label-sm text-light-secondary uppercase tracking-wider">Free Shipping Above
+              <span id="acc-free-ship">₹1,499</span></span>
+            <h2 class="font-headline text-display-md-mobile md:text-display-md text-light-on-surface mt-1">Vet-Approved
+              Accessories</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant mt-1">Curated nutrition, grooming, comfort
+              &amp; travel gear delivered across India.</p>
+          </div>
+          <div id="acc-category-chips" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+
+        <div id="accessories-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div class="col-span-full py-12 text-center text-light-on-surface-variant">Loading accessories...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Veterinary Services Section (Within 200 km) -->
+    <section id="services" class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin py-14">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div>
+          <span
+            class="inline-flex items-center gap-1.5 font-label text-label-sm text-light-secondary uppercase tracking-wider">
+            <span class="material-symbols-outlined text-[15px]">medical_services</span>
+            <span>Available Within <span id="srv-radius-badge">200 km</span> of <span id="srv-base-city">New
+                Delhi</span></span>
+          </span>
+          <h2 class="font-headline text-display-md-mobile md:text-display-md text-light-on-surface mt-1">Veterinary
+            Services &amp; Home Visits</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant mt-1">Book checkups, vaccinations, grooming,
+            and urgent care directly with Dr. Ashok Panwar.</p>
+        </div>
+        <a id="srv-emergency-call" href="tel:+919837282800"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-md hover:opacity-90 shrink-0">
+          <span class="material-symbols-outlined text-[18px]">emergency</span>
+          <span>Emergency Call: +91 9837282800</span>
+        </a>
+      </div>
+
+      <div id="services-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="col-span-full py-12 text-center text-light-on-surface-variant">Loading veterinary services...</div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-light-primary text-light-on-primary py-12 mt-auto">
+    <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin grid grid-cols-1 md:grid-cols-4 gap-8">
+      <div class="md:col-span-2 flex flex-col gap-3">
+        <div class="flex items-center gap-2.5">
+          <span
+            class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-on-primary text-light-primary">
+            <span class="material-symbols-outlined text-[20px]">pets</span>
+          </span>
+          <span id="footer-brand" class="font-headline text-headline-md">PetShopAP</span>
+        </div>
+        <p class="font-body text-body-sm text-light-on-primary-container max-w-md">
+          Led by <strong id="footer-doctor">Dr. Ashok Panwar</strong> (<span id="footer-credentials">BVSc &amp;
+            AH</span>). Ethical pet adoption &amp; sales, vet-approved accessories delivered all over India, and trusted
+          veterinary services within <span id="footer-radius">200 km</span>.
+        </p>
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <a id="footer-call" href="tel:+919837282800"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 font-mono text-[13px]">
+            <span class="material-symbols-outlined text-[16px]">call</span>
+            <span id="footer-phone">+91 9837282800</span>
+          </a>
+          <a id="footer-wa" href="https://wa.me/919837282800" target="_blank" rel="noopener"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-secondary text-white font-label text-label-sm hover:opacity-90">
+            <span class="material-symbols-outlined text-[16px]">chat</span>
+            <span>WhatsApp</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <span class="font-label text-label-lg text-white">Clinic &amp; Coverage</span>
+        <p id="footer-city" class="font-body text-body-sm text-light-on-primary-container">Base City: New Delhi</p>
+        <p id="footer-address" class="font-body text-body-sm text-light-on-primary-container"></p>
+        <p id="footer-timings" class="font-body text-body-sm text-light-on-primary-container">Mon–Sat: 9:30 AM – 7:30 PM
+          IST</p>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <span class="font-label text-label-lg text-white">Quick Links</span>
+        <a href="#pets" class="font-body text-body-sm text-light-on-primary-container hover:text-white">Adopt &amp; Buy
+          Pets</a>
+        <a href="#accessories" class="font-body text-body-sm text-light-on-primary-container hover:text-white">Shop
+          Accessories</a>
+        <a href="#services" class="font-body text-body-sm text-light-on-primary-container hover:text-white">Book Vet
+          Service</a>
+        <a href="/login" class="font-body text-body-sm text-light-on-primary-container hover:text-white">Client Login /
+          Sign Up</a>
+        <a href="/account" class="font-body text-body-sm text-light-on-primary-container hover:text-white">My Orders
+          &amp; Bookings</a>
+        <a href="/admin" class="font-body text-body-sm text-light-on-primary-container hover:text-white">Dr. Panwar
+          Admin Panel</a>
+      </div>
+    </div>
+    <div
+      class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin mt-10 pt-6 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-body-sm text-light-on-primary-container">
+      <span>© 2026 PetShopAP — Dr. Ashok Panwar. All prices in INR (₹).</span>
+      <span>Pets &amp; Accessories: Pan-India • Vet Services: 200 km Radius</span>
+    </div>
+  </footer>
+
+  <!-- Slide-over Cart Drawer -->
+  <div id="cart-drawer-backdrop" hidden class="fixed inset-0 z-50 bg-light-on-surface/50 flex justify-end">
+    <div
+      class="drawer-enter w-full max-w-md bg-light-surface-container-lowest h-full flex flex-col border-l border-light-outline-variant shadow-2xl">
+      <div class="p-5 border-b border-light-outline-variant flex items-center justify-between">
+        <div>
+          <h3 class="font-headline text-headline-sm text-light-on-surface">Your Shopping Bag</h3>
+          <p class="font-body text-body-sm text-light-on-surface-variant">All-India accessory delivery</p>
+        </div>
+        <button type="button" onclick="closeCartDrawer()" aria-label="Close cart"
+          class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-low hover:bg-light-surface-container">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div id="cart-items-list" class="flex-1 overflow-y-auto thin-scroll p-5 flex flex-col gap-3"></div>
+
+      <div id="cart-footer"
+        class="p-5 border-t border-light-outline-variant bg-light-surface-container-low flex flex-col gap-3">
+        <div class="flex justify-between text-body-sm text-light-on-surface-variant">
+          <span>Subtotal</span>
+          <span id="cart-subtotal" class="font-mono text-light-on-surface font-bold">₹0</span>
+        </div>
+        <div class="flex justify-between text-body-sm text-light-on-surface-variant">
+          <span>Shipping (All India)</span>
+          <span id="cart-shipping" class="font-mono text-light-secondary font-bold">₹0</span>
+        </div>
+        <div
+          class="flex justify-between text-body-md font-label text-light-on-surface pt-2 border-t border-light-outline-variant">
+          <span>Total</span>
+          <span id="cart-total" class="font-mono text-mono-md">₹0</span>
+        </div>
+        <button id="cart-checkout-btn" type="button" onclick="openCheckoutModal()"
+          class="w-full py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
+          Proceed to Checkout
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Checkout Modal -->
+  <div id="checkout-modal" hidden
+    class="fixed inset-0 z-50 bg-light-on-surface/55 flex items-center justify-center p-4 overflow-y-auto">
+    <div
+      class="w-full max-w-lg rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4 my-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-headline text-headline-md text-light-on-surface">Complete Pan-India Order</h3>
+          <p class="font-body text-body-sm text-light-on-surface-variant">Fast tracked delivery anywhere in India</p>
+        </div>
+        <button type="button" onclick="closeModal('checkout-modal')"
+          class="w-9 h-9 rounded-full bg-light-surface-container-low flex items-center justify-center hover:bg-light-surface-container">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <form id="checkout-form" class="flex flex-col gap-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-label text-label-md mb-1">Phone Number</label>
+            <input id="co-phone" type="tel" required placeholder="+91 98XXXXXXXX"
+              class="w-full rounded-lg border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary" />
+          </div>
+          <div>
+            <label class="block font-label text-label-md mb-1">PIN Code (6 digits)</label>
+            <input id="co-pincode" type="text" required maxlength="6" pattern="\d{6}" placeholder="110048"
+              class="w-full rounded-lg border-light-outline-variant font-mono text-body-md focus:border-light-primary focus:ring-light-primary" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-label text-label-md mb-1">City</label>
+            <input id="co-city" list="indian-cities-list" required placeholder="e.g. Mumbai"
+              class="w-full rounded-lg border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary" />
+          </div>
+          <div>
+            <label class="block font-label text-label-md mb-1">State</label>
+            <input id="co-state" type="text" required placeholder="e.g. Maharashtra"
+              class="w-full rounded-lg border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-label text-label-md mb-1">Full Delivery Address</label>
+          <textarea id="co-address" rows="2" required placeholder="Flat / House No., Street, Landmark"
+            class="w-full rounded-lg border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary"></textarea>
+        </div>
+        <div>
+          <label class="block font-label text-label-md mb-1">Payment Preference</label>
+          <select id="co-payment"
+            class="w-full rounded-lg border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary">
+            <option>COD / UPI on Delivery</option>
+            <option>UPI Pre-Booking (Confirm via Dr. Panwar)</option>
+            <option>Bank Transfer</option>
+          </select>
+        </div>
+        <div class="rounded-lg bg-light-surface-container-low p-3 flex items-center justify-between">
+          <span class="font-label text-label-md text-light-on-surface-variant">Payable Total</span>
+          <span id="co-total-display" class="font-mono text-mono-md text-light-primary">₹0</span>
+        </div>
+        <button type="submit"
+          class="w-full py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container">
+          Place Order
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Pet Adoption / Buy Inquiry Modal -->
+  <div id="inquiry-modal" hidden
+    class="fixed inset-0 z-50 bg-light-on-surface/55 flex items-center justify-center p-4 overflow-y-auto">
+    <div
+      class="w-full max-w-lg rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4 my-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="inq-title" class="font-headline text-headline-md text-light-on-surface">Adopt / Inquire</h3>
+          <p id="inq-subtitle" class="font-body text-body-sm text-light-secondary">Pan-India climate-safe delivery
+            available</p>
+        </div>
+        <button type="button" onclick="closeModal('inquiry-modal')"
+          class="w-9 h-9 rounded-full bg-light-surface-container-low flex items-center justify-center hover:bg-light-surface-container">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <form id="inquiry-form" class="flex flex-col gap-3.5">
+        <input type="hidden" id="inq-pet-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-label text-label-md mb-1">Your Phone</label>
+            <input id="inq-phone" type="tel" required
+              class="w-full rounded-lg border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary" />
+          </div>
+          <div>
+            <label class="block font-label text-label-md mb-1">PIN Code (6 digits)</label>
+            <input id="inq-pincode" type="text" required maxlength="6" pattern="\d{6}" placeholder="560038"
+              class="w-full rounded-lg border-light-outline-variant font-mono text-body-md focus:border-light-primary focus:ring-light-primary" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-label text-label-md mb-1">Your City (India)</label>
+            <input id="inq-city" list="indian-cities-list" required
+              class="w-full rounded-lg border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary" />
+          </div>
+          <div>
+            <label class="block font-label text-label-md mb-1">Handover Option</label>
+            <select id="inq-delivery"
+              class="w-full rounded-lg border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary">
+              <option>Pan-India Safe Handover</option>
+              <option>Clinic Visit &amp; Pickup</option>
+              <option>Video Meet First</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-label text-label-md mb-1">Tell Dr. Ashok Panwar about your home</label>
+          <textarea id="inq-notes" rows="3" placeholder="Apartment or independent house? Have you raised pets before?"
+            class="w-full rounded-lg border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary"></textarea>
+        </div>
+        <button type="submit"
+          class="w-full py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container">
+          Send Request to Dr. Ashok Panwar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Service Booking Modal (with live 200 km check) -->
+  <div id="booking-modal" hidden
+    class="fixed inset-0 z-50 bg-light-on-surface/55 flex items-center justify-center p-4 overflow-y-auto">
+    <div
+      class="w-full max-w-lg rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4 my-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="bk-title" class="font-headline text-headline-md text-light-on-surface">Book Vet Service</h3>
+          <p id="bk-subtitle" class="font-body text-body-sm text-light-secondary">In-person service within 200 km radius
+          </p>
+        </div>
+        <button type="button" onclick="closeModal('booking-modal')"
+          class="w-9 h-9 rounded-full bg-light-surface-container-low flex items-center justify-center hover:bg-light-surface-container">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <form id="booking-form" class="flex flex-col gap-3.5">
+        <input type="hidden" id="bk-service-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-label text-label-md mb-1">Your City</label>
+            <input id="bk-city" list="indian-cities-list" required placeholder="Check 200 km range"
+              class="w-full rounded-lg border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary" />
+          </div>
+          <div>
+            <label class="block font-label text-label-md mb-1">PIN Code (6 digits)</label>
+            <input id="bk-pincode" type="text" required maxlength="6" pattern="\d{6}"
+              class="w-full rounded-lg border-light-outline-variant font-mono text-body-md focus:border-light-primary focus:ring-light-primary" />
+          </div>
+        </div>
+
+        <!-- Inline 200 km Range Status -->
+        <div id="bk-range-feedback" hidden class="rounded-lg p-3 text-body-sm border flex items-start gap-2"></div>
+
+        <div id="bk-manual-wrap" hidden>
+          <label class="block font-label text-label-sm text-light-on-surface-variant mb-1">Approximate distance from
+            clinic (km, if city isn't listed)</label>
+          <input id="bk-manual-distance" type="number" min="0" max="3000" placeholder="e.g. 65"
+            class="w-full rounded-lg border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-label text-label-md mb-1">Phone Number</label>
+            <input id="bk-phone" type="tel" required
+              class="w-full rounded-lg border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary" />
+          </div>
+          <div>
+            <label class="block font-label text-label-md mb-1">Preferred Date</label>
+            <input id="bk-date" type="date" required
+              class="w-full rounded-lg border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-label text-label-md mb-1">Preferred Slot</label>
+          <select id="bk-slot"
+            class="w-full rounded-lg border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary">
+            <option>Morning (10 AM – 1 PM)</option>
+            <option>Afternoon (2 PM – 5 PM)</option>
+            <option>Evening (5 PM – 7:30 PM)</option>
+            <option>Emergency / Earliest Possible</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-label text-label-md mb-1">Full Visit Address</label>
+          <textarea id="bk-address" rows="2" required placeholder="House / Flat, Locality, Landmark"
+            class="w-full rounded-lg border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary"></textarea>
+        </div>
+        <div>
+          <label class="block font-label text-label-md mb-1">Pet Details &amp; Symptoms</label>
+          <input id="bk-pet-details" type="text" required placeholder="e.g. Golden Retriever, 3 yrs, vaccination due"
+            class="w-full rounded-lg border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary" />
+        </div>
+        <button type="submit" id="bk-submit-btn"
+          class="w-full py-3 rounded-full bg-light-secondary text-white font-label text-label-lg hover:opacity-90">
+          Confirm Service Booking
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/storefront.js"></script>
+</body>
+
+</html>

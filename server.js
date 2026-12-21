@@ -1089,7 +1089,10 @@ async function handleApi(req, res, urlObj) {
     }
   }
 
-  return sendJson(res, 404, { error: `API route not found: ${method} ${pathname}` });
+  return sendJson(res, 404, {
+    error: `API route not found: ${method} ${pathname}`,
+    ...(req.__routeDebug ? { debug: req.__routeDebug } : {})
+  });
 }
 
 async function requestHandler(req, res) {

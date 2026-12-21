@@ -16,9 +16,10 @@ const {
 } = require('./lib/db');
 const { INDIAN_CITIES, findCity, checkServiceEligibility } = require('./lib/geo');
 
+const IS_VERCEL = Boolean(process.env.VERCEL);
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const UPLOAD_DIR = path.join(PUBLIC_DIR, 'images', 'uploads');
+const UPLOAD_DIR = IS_VERCEL ? '/tmp/petshopap-uploads' : path.join(PUBLIC_DIR, 'images', 'uploads');
 const COOKIE_NAME = 'petshopap_sid';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
@@ -66,6 +67,18 @@ function normalizePhone(raw) {
 }
 
 function readBody(req, maxBytes = 6 * 1024 * 1024) {
+  // Handle serverless platforms (e.g. Vercel) that may pre-parse req.body
+  if (req.body !== undefined && req.body !== null) {
+    if (typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+      return Promise.resolve(req.body);
+    }
+    try {
+      const str = Buffer.isBuffer(req.body) ? req.body.toString('utf-8') : String(req.body);
+      return Promise.resolve(str ? JSON.parse(str) : {});
+    } catch {
+      return Promise.reject(new Error('Invalid JSON body'));
+    }
+  }
   return new Promise((resolve, reject) => {
     let total = 0;
     const chunks = [];
@@ -1079,11 +1092,22 @@ async function handleApi(req, res, urlObj) {
   return sendJson(res, 404, { error: `API route not found: ${method} ${pathname}` });
 }
 
-const server = http.createServer(async (req, res) => {
+async function requestHandler(req, res) {
   try {
-    const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    const urlObj = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
     if (urlObj.pathname.startsWith('/api/')) {
       await handleApi(req, res, urlObj);
+    } else if (IS_VERCEL && urlObj.pathname.startsWith('/images/uploads/')) {
+      const fileName = path.basename(urlObj.pathname);
+      const fullPath = path.join(UPLOAD_DIR, fileName);
+      if (fs.existsSync(fullPath)) {
+        const ext = path.extname(fileName).toLowerCase();
+        res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+        fs.createReadStream(fullPath).pipe(res);
+      } else {
+        res.writeHead(404);
+        res.end('Not Found');
+      }
     } else {
       serveStatic(req, res, urlObj.pathname);
     }
@@ -1091,15 +1115,20 @@ const server = http.createServer(async (req, res) => {
     console.error('Server error:', err);
     sendJson(res, 500, { error: err.message || 'Internal server error' });
   }
-});
+}
 
-// Initialize DB file on boot
-readDb();
+// Local / traditional server boot
+if (require.main === module) {
+  readDb();
+  const server = http.createServer(requestHandler);
+  server.listen(PORT, () => {
+    console.log(`\n  🐾 PetShopAP — Dr. Ashok Panwar (+91 9837282800)`);
+    console.log(`  Storefront : http://localhost:${PORT}/`);
+    console.log(`  Login Page : http://localhost:${PORT}/login`);
+    console.log(`  Admin Login: http://localhost:${PORT}/admin-login`);
+    console.log(`  Client Hub : http://localhost:${PORT}/account`);
+    console.log(`  Admin Panel: http://localhost:${PORT}/admin\n`);
+  });
+}
 
-server.listen(PORT, () => {
-  console.log(`\n  🐾 PetShopAP — Dr. Ashok Panwar (+91 9837282800)`);
-  console.log(`  Storefront : http://localhost:${PORT}/`);
-  console.log(`  Login Page : http://localhost:${PORT}/login`);
-  console.log(`  Client Hub : http://localhost:${PORT}/account`);
-  console.log(`  Admin Panel: http://localhost:${PORT}/admin\n`);
-});
+module.exports = requestHandler;

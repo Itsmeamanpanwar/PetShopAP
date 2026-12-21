@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/home", "destination": "/index.html" },
+    { "source": "/login", "destination": "/login.html" },
+    { "source": "/admin-login", "destination": "/admin-login.html" },
+    { "source": "/account", "destination": "/account.html" },
+    { "source": "/admin", "destination": "/admin.html" }
+  ]
+}

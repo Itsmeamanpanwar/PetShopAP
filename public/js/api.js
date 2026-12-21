@@ -5,6 +5,7 @@ window.PanwarAPI = {
       credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
+        'X-Original-Path': path,
         ...(options.headers || {})
       },
       ...options

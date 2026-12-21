@@ -25,9 +25,11 @@ function restoreOriginalUrl(req) {
     targetPath = Array.isArray(req.query.__path) ? req.query.__path[0] : String(req.query.__path);
   }
 
-  // 3. Check standard Vercel / proxy original-URL headers
+  // 3. Check req.originalUrl or client/proxy original-path headers
   if (!targetPath) {
     const headerCandidates = [
+      req.headers['x-original-path'],
+      req.originalUrl,
       req.headers['x-vercel-original-url'],
       req.headers['x-original-url'],
       req.headers['x-forwarded-uri'],
@@ -35,7 +37,14 @@ function restoreOriginalUrl(req) {
       req.headers['x-matched-path']
     ];
     for (const h of headerCandidates) {
-      if (typeof h === 'string' && h.startsWith('/api/') && h !== '/api/index.js' && h !== '/api/index') {
+      if (
+        typeof h === 'string' &&
+        h.startsWith('/api/') &&
+        !h.includes('..') &&
+        !h.startsWith('/api/index.js') &&
+        !h.startsWith('/api/index?') &&
+        h !== '/api/index'
+      ) {
         targetPath = h;
         break;
       }

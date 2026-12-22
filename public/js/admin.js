@@ -104,7 +104,17 @@ function renderOverview() {
     ['admin', 'Admin Changes']
   ];
 
+  const storage = db.storageMode || { persistent: true, label: 'Local File' };
   return `
+    ${!storage.persistent ? `
+      <div class="rounded-xl p-4 bg-light-error-container text-light-on-error-container border border-light-error/25 flex flex-wrap items-center justify-between gap-3 text-body-sm">
+        <div class="flex items-start gap-2.5">
+          <span class="material-symbols-outlined shrink-0">warning</span>
+          <span><strong>Temporary Storage Active:</strong> New user registrations, password changes, orders &amp; edits reset when Vercel goes idle. Connect <strong>Upstash Redis</strong> (free tier) in Vercel → <strong>Storage</strong> to save everything permanently.</span>
+        </div>
+        <button type="button" onclick="switchAdminTab('settings')" class="px-4 py-1.5 rounded-full bg-light-primary text-white text-label-sm shrink-0">Setup Guide</button>
+      </div>
+    ` : ''}
     <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
       <div class="p-5 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-1">
         <div class="flex justify-between items-center text-light-on-surface-variant font-label text-label-md">
@@ -682,6 +692,10 @@ function renderSettingsTab() {
       </form>
 
       <form id="pw-form" class="lg:col-span-4 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-3.5">
+        <div class="rounded-xl p-3.5 border text-[12px] ${db.storageMode?.persistent ? 'bg-light-secondary-container/60 border-light-secondary/30 text-light-on-secondary-container' : 'bg-light-error-container border-light-error/25 text-light-on-error-container'}">
+          <p class="font-label">Database Status</p>
+          <p class="mt-0.5">${API.esc(db.storageMode?.label || 'Local File')}</p>
+        </div>
         <h2 class="font-headline text-headline-sm">Change Admin Password</h2>
         <p class="text-body-sm text-light-on-surface-variant">Keep Dr. Ashok Panwar's admin panel secure.</p>
         <div>

@@ -8,6 +8,10 @@ const { URL } = require('url');
 const {
   readDb,
   writeDb,
+  loadDb,
+  saveDb,
+  getStorageMode,
+  isCloudDbEnabled,
   genId,
   nowIso,
   hashPassword,
@@ -114,7 +118,7 @@ function getSession(req, db) {
   if (!s) return null;
   if (new Date(s.expiresAt).getTime() < now) {
     db.sessions = db.sessions.filter(x => x.token !== token);
-    writeDb(db);
+    saveDb(db).catch(() => {});
     return null;
   }
   const user = db.users.find(u => u.id === s.userId);
@@ -122,21 +126,21 @@ function getSession(req, db) {
   return { session: s, user };
 }
 
-function createSession(res, db, userId) {
+async function createSession(res, db, userId) {
   const token = crypto.randomBytes(32).toString('hex');
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
   db.sessions = (db.sessions || []).filter(s => new Date(s.expiresAt).getTime() > Date.now());
   db.sessions.push({ token, userId, createdAt: nowIso(), expiresAt });
-  writeDb(db);
+  await saveDb(db);
   return `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`;
 }
 
-function clearSessionCookie(res, req, db) {
+async function clearSessionCookie(res, req, db) {
   const cookies = parseCookies(req);
   const token = cookies[COOKIE_NAME];
   if (token) {
     db.sessions = (db.sessions || []).filter(s => s.token !== token);
-    writeDb(db);
+    await saveDb(db);
   }
   return `${COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`;
 }
@@ -168,7 +172,7 @@ function isValidPrice(val) {
 function isValidImagePath(url) {
   if (!url) return true;
   if (typeof url !== 'string') return false;
-  return url.startsWith('/images/') || url.startsWith('https://') || url.startsWith('http://');
+  return url.startsWith('/images/') || url.startsWith('https://') || url.startsWith('http://') || url.startsWith('data:image/');
 }
 
 function enrichCart(userId, db) {
@@ -287,7 +291,7 @@ function calculateOrderTotals(subtotalRaw, settings, isCod = false) {
   return { subtotal, shippingFee, gstPercent, gstAmount, beforeCod, codCharge, roundStep, total };
 }
 
-function createOrderFromCart(db, auth, body, paymentInfo) {
+async function createOrderFromCart(db, auth, body, paymentInfo) {
   const cart = enrichCart(auth.user.id, db);
   if (!cart.items.length) return { error: 'Your cart is empty.', status: 400 };
 
@@ -351,7 +355,7 @@ function createOrderFromCart(db, auth, body, paymentInfo) {
     summary: `Placed order ${order.id} (${order.paymentMethod}${order.paymentStatus === 'paid' ? ' • PAID' : ''})`,
     value: totals.total
   });
-  writeDb(db);
+  await saveDb(db);
   return { order, cart: enrichCart(auth.user.id, db) };
 }
 
@@ -397,7 +401,7 @@ function serveStatic(req, res, pathname) {
 async function handleApi(req, res, urlObj) {
   const method = req.method;
   const pathname = urlObj.pathname;
-  const db = readDb();
+  const db = await loadDb();
 
   // ---- PUBLIC BOOTSTRAP ----
   if (method === 'GET' && pathname === '/api/bootstrap') {
@@ -449,7 +453,7 @@ async function handleApi(req, res, urlObj) {
       summary: `Contact (${topic}): ${message.slice(0, 90)}`,
       value: 0
     });
-    writeDb(db);
+    await saveDb(db);
     return sendJson(res, 201, { messageRecord: rec });
   }
 
@@ -514,7 +518,7 @@ async function handleApi(req, res, urlObj) {
       summary: `New client registered from ${newUser.city}`,
       value: 0
     });
-    const cookie = createSession(res, db, newUser.id);
+    const cookie = await createSession(res, db, newUser.id);
     return sendJson(res, 201, { user: sanitizeUser(newUser) }, { 'Set-Cookie': cookie });
   }
 
@@ -544,7 +548,7 @@ async function handleApi(req, res, urlObj) {
       summary: user.role === 'admin' ? 'Admin signed into clinic console' : 'Client signed in',
       value: 0
     });
-    const cookie = createSession(res, db, user.id);
+    const cookie = await createSession(res, db, user.id);
     return sendJson(res, 200, {
       user: sanitizeUser(user),
       cart: enrichCart(user.id, db)
@@ -552,7 +556,7 @@ async function handleApi(req, res, urlObj) {
   }
 
   if (method === 'POST' && pathname === '/api/auth/logout') {
-    const cookie = clearSessionCookie(res, req, db);
+    const cookie = await clearSessionCookie(res, req, db);
     return sendJson(res, 200, { ok: true }, { 'Set-Cookie': cookie });
   }
 
@@ -581,7 +585,7 @@ async function handleApi(req, res, urlObj) {
     if (body.pincode !== undefined) u.pincode = String(body.pincode).trim();
     if (body.address !== undefined) u.address = String(body.address).trim();
     u.lastActiveAt = nowIso();
-    writeDb(db);
+    await saveDb(db);
     return sendJson(res, 200, { user: sanitizeUser(u) });
   }
 
@@ -596,7 +600,7 @@ async function handleApi(req, res, urlObj) {
       return sendJson(res, 400, { error: 'New password must be at least 6 characters.' });
     }
     auth.user.passwordHash = hashPassword(body.newPassword);
-    writeDb(db);
+    await saveDb(db);
     return sendJson(res, 200, { ok: true, message: 'Password updated successfully.' });
   }
 
@@ -641,7 +645,7 @@ async function handleApi(req, res, urlObj) {
         value: sum
       });
     }
-    writeDb(db);
+    await saveDb(db);
     return sendJson(res, 200, enrichCart(auth.user.id, db));
   }
 
@@ -684,7 +688,7 @@ async function handleApi(req, res, urlObj) {
     if (!ok) {
       return sendJson(res, 400, { error: 'Payment signature verification failed. Please contact +91 9837282800 if money was deducted.' });
     }
-    const result = createOrderFromCart(db, auth, body, {
+    const result = await createOrderFromCart(db, auth, body, {
       paymentMethod: 'Razorpay (Online)',
       paymentStatus: 'paid',
       paymentRef: String(body.razorpay_payment_id)
@@ -704,7 +708,7 @@ async function handleApi(req, res, urlObj) {
     if (isUpi && paymentRef.length < 6) {
       return sendJson(res, 400, { error: 'Please enter the UPI Transaction / UTR ID (at least 6 characters) after completing payment.' });
     }
-    const result = createOrderFromCart(db, auth, body, {
+    const result = await createOrderFromCart(db, auth, body, {
       paymentMethod: methodLabel,
       paymentStatus: isUpi ? 'verification_pending' : 'unpaid',
       paymentRef
@@ -758,7 +762,7 @@ async function handleApi(req, res, urlObj) {
       summary: `${pet.listingType === 'adopt' ? 'Requested to adopt' : 'Inquired to buy'} ${pet.name} (${pet.breed})`,
       value: pet.price
     });
-    writeDb(db);
+    await saveDb(db);
     return sendJson(res, 201, { inquiry: inq });
   }
 
@@ -819,7 +823,7 @@ async function handleApi(req, res, urlObj) {
       summary: `Booked ${service.name} (${booking.distanceKm} km away)`,
       value: service.price
     });
-    writeDb(db);
+    await saveDb(db);
     return sendJson(res, 201, { booking, eligibility });
   }
 
@@ -886,6 +890,7 @@ async function handleApi(req, res, urlObj) {
       return sendJson(res, 200, {
         settings: db.settings,
         paymentConfig: getPaymentConfig(db.settings),
+        storageMode: getStorageMode(),
         stats: {
           totalClients: clients.length,
           totalPets: db.pets.length,
@@ -928,6 +933,9 @@ async function handleApi(req, res, urlObj) {
       if (buf.length > 4 * 1024 * 1024) {
         return sendJson(res, 400, { error: 'Image must be smaller than 4 MB.' });
       }
+      if (IS_VERCEL && isCloudDbEnabled() && buf.length <= 1.2 * 1024 * 1024) {
+        return sendJson(res, 201, { url: dataUrl });
+      }
       if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
       const filename = `up_${Date.now()}_${crypto.randomBytes(3).toString('hex')}.${ext}`;
       fs.writeFileSync(path.join(UPLOAD_DIR, filename), buf);
@@ -968,7 +976,7 @@ async function handleApi(req, res, urlObj) {
         summary: `Added pet: ${pet.name} (${pet.breed}) — ₹${pet.price}`,
         value: pet.price
       });
-      writeDb(db);
+      await saveDb(db);
       return sendJson(res, 201, { pet });
     }
 
@@ -1005,7 +1013,7 @@ async function handleApi(req, res, urlObj) {
           summary: `Updated pet: ${p.name} (₹${p.price}, ${p.status})`,
           value: p.price
         });
-        writeDb(db);
+        await saveDb(db);
         return sendJson(res, 200, { pet: p });
       }
       if (method === 'DELETE') {
@@ -1018,7 +1026,7 @@ async function handleApi(req, res, urlObj) {
           summary: `Deleted pet listing: ${removed.name}`,
           value: 0
         });
-        writeDb(db);
+        await saveDb(db);
         return sendJson(res, 200, { ok: true });
       }
     }
@@ -1049,7 +1057,7 @@ async function handleApi(req, res, urlObj) {
         summary: `Added accessory: ${acc.name} — ₹${acc.price}`,
         value: acc.price
       });
-      writeDb(db);
+      await saveDb(db);
       return sendJson(res, 201, { accessory: acc });
     }
 
@@ -1079,7 +1087,7 @@ async function handleApi(req, res, urlObj) {
           summary: `Updated accessory: ${a.name} (₹${a.price}, stock ${a.stock})`,
           value: a.price
         });
-        writeDb(db);
+        await saveDb(db);
         return sendJson(res, 200, { accessory: a });
       }
       if (method === 'DELETE') {
@@ -1092,7 +1100,7 @@ async function handleApi(req, res, urlObj) {
           summary: `Deleted accessory: ${removed.name}`,
           value: 0
         });
-        writeDb(db);
+        await saveDb(db);
         return sendJson(res, 200, { ok: true });
       }
     }
@@ -1123,7 +1131,7 @@ async function handleApi(req, res, urlObj) {
         summary: `Added service: ${srv.name} — ₹${srv.price}`,
         value: srv.price
       });
-      writeDb(db);
+      await saveDb(db);
       return sendJson(res, 201, { service: srv });
     }
 
@@ -1153,7 +1161,7 @@ async function handleApi(req, res, urlObj) {
           summary: `Updated service: ${s.name} (₹${s.price})`,
           value: s.price
         });
-        writeDb(db);
+        await saveDb(db);
         return sendJson(res, 200, { service: s });
       }
       if (method === 'DELETE') {
@@ -1166,7 +1174,7 @@ async function handleApi(req, res, urlObj) {
           summary: `Deleted service: ${removed.name}`,
           value: 0
         });
-        writeDb(db);
+        await saveDb(db);
         return sendJson(res, 200, { ok: true });
       }
     }
@@ -1195,7 +1203,7 @@ async function handleApi(req, res, urlObj) {
           summary: `Order ${ord.id} (${ord.clientName}): ${changed.join(', ')}`,
           value: ord.total
         });
-        writeDb(db);
+        await saveDb(db);
       }
       return sendJson(res, 200, { order: ord });
     }
@@ -1209,7 +1217,7 @@ async function handleApi(req, res, urlObj) {
       const b = await readBody(req);
       if (['new', 'replied', 'closed'].includes(b.status)) {
         msg.status = b.status;
-        writeDb(db);
+        await saveDb(db);
       }
       return sendJson(res, 200, { messageRecord: msg });
     }
@@ -1235,7 +1243,7 @@ async function handleApi(req, res, urlObj) {
           summary: `Updated inquiry ${inq.id} (${inq.petName}) → ${inq.status}`,
           value: inq.price
         });
-        writeDb(db);
+        await saveDb(db);
       }
       return sendJson(res, 200, { inquiry: inq });
     }
@@ -1256,7 +1264,7 @@ async function handleApi(req, res, urlObj) {
           summary: `Updated booking ${bk.id} (${bk.serviceName}) → ${bk.status}`,
           value: bk.price
         });
-        writeDb(db);
+        await saveDb(db);
       }
       return sendJson(res, 200, { booking: bk });
     }
@@ -1276,7 +1284,7 @@ async function handleApi(req, res, urlObj) {
         summary: `Sent care reminder to ${client?.name || 'client'} for active cart`,
         value: enrichCart(uid, db).subtotal
       });
-      writeDb(db);
+      await saveDb(db);
       return sendJson(res, 200, { ok: true, reminderSentAt: db.carts[uid].reminderSentAt });
     }
 
@@ -1316,7 +1324,7 @@ async function handleApi(req, res, urlObj) {
         summary: `Updated clinic settings (${s.clinicCity}, ${s.serviceRadiusKm} km service radius)`,
         value: 0
       });
-      writeDb(db);
+      await saveDb(db);
       return sendJson(res, 200, { settings: s });
     }
   }

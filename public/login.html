@@ -51,7 +51,7 @@
         <form id="form-email" class="flex flex-col gap-4">
           <div class="flex flex-col gap-1">
             <label for="client-email" class="font-label text-label-md text-light-on-surface">Email address</label>
-            <input id="client-email" type="email" required placeholder="ananya@example.com" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
+            <input id="client-email" type="email" required autocomplete="email" placeholder="you@example.com" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
           </div>
 
           <div class="flex flex-col gap-1">
@@ -78,7 +78,7 @@
             <label for="client-phone" class="font-label text-label-md text-light-on-surface">Indian mobile number</label>
             <div class="flex items-center gap-1.5">
               <span class="inline-flex items-center px-3 py-2.5 rounded-md border border-light-outline-variant bg-light-surface-container-low font-mono text-mono-md text-light-on-surface">+91</span>
-              <input id="client-phone" type="tel" required pattern="[0-9\s]{10,12}" placeholder="98450 11234" class="flex-1 rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
+              <input id="client-phone" type="tel" required pattern="[0-9\s]{10,12}" placeholder="10-digit mobile number" class="flex-1 rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
             </div>
           </div>
 
@@ -140,12 +140,6 @@
         <!-- Inline Feedback -->
         <p id="client-auth-feedback" hidden class="rounded-lg px-3.5 py-2.5 font-body text-body-sm text-center"></p>
 
-        <!-- Demo Client Helper -->
-        <div id="demo-client-hint" class="rounded-lg bg-light-surface-container-low border border-light-outline-variant px-3.5 py-2.5 flex items-center justify-between gap-2 text-[12px] text-light-on-surface-variant">
-          <span class="truncate">Demo: <span class="font-mono text-light-on-surface">ananya@example.com</span> / <span class="font-mono text-light-on-surface">client123</span></span>
-          <button type="button" onclick="fillDemoClient()" class="font-label text-light-secondary hover:underline shrink-0">Auto-fill</button>
-        </div>
-
         <footer class="pt-4 border-t border-light-outline-variant flex items-center justify-between gap-2">
           <span id="footer-prompt" class="font-body text-body-sm text-light-on-surface-variant">New to PetShopAP?</span>
           <button id="footer-toggle-btn" type="button" onclick="toggleSignupMode()" class="font-label text-label-md text-light-primary hover:underline">Create Account</button>
@@ -169,6 +163,6 @@
   </main>
 
   <script src="/js/api.js?v=2"></script>
-  <script src="/js/login.js"></script>
+  <script src="/js/login.js?v=2"></script>
 </body>
 </html>

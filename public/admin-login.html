@@ -44,7 +44,7 @@
         <form id="admin-login-form" class="flex flex-col gap-4">
           <div class="flex flex-col gap-1">
             <label for="admin-id" class="font-label text-label-md text-light-on-surface">Clinic Email or Mobile Number</label>
-            <input id="admin-id" type="text" required placeholder="admin@petshopap.in or 9837282800" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
+            <input id="admin-id" type="text" required autocomplete="username" placeholder="Enter clinic email or mobile number" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
           </div>
 
           <div class="flex flex-col gap-1">
@@ -70,16 +70,10 @@
           </button>
         </form>
 
-        <!-- Demo Hint -->
-        <div class="rounded-lg bg-light-surface-container-low border border-light-outline-variant px-3.5 py-2.5 flex items-center justify-between gap-2 text-[12px] text-light-on-surface-variant">
-          <span class="truncate">Initial: <span class="font-mono text-light-on-surface">9837282800</span> / <span class="font-mono text-light-on-surface">panwar2026</span></span>
-          <button type="button" onclick="fillDemoAdmin()" class="font-label text-light-secondary hover:underline shrink-0">Auto-fill</button>
-        </div>
-
         <div id="admin-auth-feedback" hidden class="p-3.5 rounded-lg flex items-center justify-between gap-2 text-body-sm"></div>
 
         <footer class="pt-4 border-t border-light-outline-variant flex items-center justify-between gap-2">
-          <span class="font-mono text-mono-sm text-light-on-surface-variant">+91 9837282800</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant">Authorized Access Only</span>
           <span class="font-body text-body-sm text-light-on-surface-variant">India Clinic Network Only</span>
         </footer>
       </section>
@@ -127,11 +121,6 @@
     function showAdminReset(event) {
       event.preventDefault();
       showFeedback('Change or reset your admin password in Clinic Settings after signing in.');
-    }
-
-    function fillDemoAdmin() {
-      document.getElementById('admin-id').value = '9837282800';
-      document.getElementById('admin-password').value = 'panwar2026';
     }
 
     document.getElementById('admin-login-form').addEventListener('submit', async (e) => {

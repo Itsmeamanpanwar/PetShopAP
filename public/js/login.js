@@ -34,7 +34,6 @@ window.switchClientTab = function (mode) {
   tabPhone.className = mode === 'phone' ? activeCls : idleCls;
 
   document.getElementById('method-switcher').removeAttribute('hidden');
-  document.getElementById('demo-client-hint').removeAttribute('hidden');
   document.getElementById('form-email').hidden = mode !== 'email';
   document.getElementById('form-phone').hidden = mode !== 'phone';
   document.getElementById('form-signup').hidden = true;
@@ -52,7 +51,6 @@ window.toggleSignupMode = function () {
   signupMode = true;
   showFeedback('');
   document.getElementById('method-switcher').setAttribute('hidden', '');
-  document.getElementById('demo-client-hint').setAttribute('hidden', '');
   document.getElementById('form-email').hidden = true;
   document.getElementById('form-phone').hidden = true;
   document.getElementById('form-signup').hidden = false;
@@ -78,12 +76,6 @@ window.togglePassword = function (inputId, btn) {
 window.showForgotNote = function (event) {
   event.preventDefault();
   showFeedback('Please call or WhatsApp Dr. Ashok Panwar at +91 9837282800 for account recovery.', false);
-};
-
-window.fillDemoClient = function () {
-  switchClientTab('email');
-  document.getElementById('client-email').value = 'ananya@example.com';
-  document.getElementById('client-password').value = 'client123';
 };
 
 async function init() {

@@ -76,6 +76,10 @@
           class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors">Coverage</a>
         <a href="#clinic"
           class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors">Clinic</a>
+        <a href="/about"
+          class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors">About</a>
+        <a href="/contact"
+          class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors">Contact</a>
       </nav>
 
       <div class="flex items-center gap-2.5 shrink-0">
@@ -393,19 +397,14 @@
       </div>
 
       <div class="flex flex-col gap-2">
-        <span class="font-label text-label-lg text-white">Quick Links</span>
-        <a href="#pets" class="font-body text-body-sm text-light-on-primary-container hover:text-white">Adopt &amp; Buy
-          Pets</a>
-        <a href="#accessories" class="font-body text-body-sm text-light-on-primary-container hover:text-white">Shop
-          Accessories</a>
-        <a href="#services" class="font-body text-body-sm text-light-on-primary-container hover:text-white">Book Vet
-          Service</a>
-        <a href="/login" class="font-body text-body-sm text-light-on-primary-container hover:text-white">Client Login /
-          Sign Up</a>
-        <a href="/account" class="font-body text-body-sm text-light-on-primary-container hover:text-white">My Orders
-          &amp; Bookings</a>
-        <a href="/admin" class="font-body text-body-sm text-light-on-primary-container hover:text-white">Dr. Panwar
-          Admin Panel</a>
+        <span class="font-label text-label-lg text-white">Company &amp; Policies</span>
+        <a href="/about" class="font-body text-body-sm text-light-on-primary-container hover:text-white">About Us</a>
+        <a href="/contact" class="font-body text-body-sm text-light-on-primary-container hover:text-white">Contact Us</a>
+        <a href="/return-policy" class="font-body text-body-sm text-light-on-primary-container hover:text-white">Return Policy</a>
+        <a href="/refund-policy" class="font-body text-body-sm text-light-on-primary-container hover:text-white">Refund Policy</a>
+        <a href="/privacy-policy" class="font-body text-body-sm text-light-on-primary-container hover:text-white">Privacy Policy</a>
+        <a href="/disclaimer" class="font-body text-body-sm text-light-on-primary-container hover:text-white">Disclaimer</a>
+        <a href="/admin-login" class="font-body text-body-sm text-light-on-primary-container hover:text-white pt-1">Dr. Panwar Admin Panel</a>
       </div>
     </div>
     <div
@@ -500,22 +499,70 @@
           <textarea id="co-address" rows="2" required placeholder="Flat / House No., Street, Landmark"
             class="w-full rounded-lg border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary"></textarea>
         </div>
-        <div>
-          <label class="block font-label text-label-md mb-1">Payment Preference</label>
-          <select id="co-payment"
-            class="w-full rounded-lg border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary">
-            <option>COD / UPI on Delivery</option>
-            <option>UPI Pre-Booking (Confirm via Dr. Panwar)</option>
-            <option>Bank Transfer</option>
-          </select>
+        <div class="flex flex-col gap-2">
+          <label class="block font-label text-label-md">Select Payment Method</label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <label class="cursor-pointer rounded-xl border border-light-outline-variant p-3 flex items-center gap-2 has-[:checked]:border-light-primary has-[:checked]:bg-light-surface-container-low">
+              <input type="radio" name="co-pay-mode" value="upi" checked class="text-light-primary focus:ring-light-primary" />
+              <div class="leading-tight">
+                <p class="font-label text-label-sm">UPI / QR</p>
+                <p class="text-[11px] text-light-on-surface-variant">GPay • PhonePe</p>
+              </div>
+            </label>
+            <label class="cursor-pointer rounded-xl border border-light-outline-variant p-3 flex items-center gap-2 has-[:checked]:border-light-primary has-[:checked]:bg-light-surface-container-low">
+              <input type="radio" name="co-pay-mode" value="razorpay" class="text-light-primary focus:ring-light-primary" />
+              <div class="leading-tight">
+                <p class="font-label text-label-sm">Card / NetBank</p>
+                <p class="text-[11px] text-light-on-surface-variant">Razorpay</p>
+              </div>
+            </label>
+            <label class="cursor-pointer rounded-xl border border-light-outline-variant p-3 flex items-center gap-2 has-[:checked]:border-light-primary has-[:checked]:bg-light-surface-container-low">
+              <input type="radio" name="co-pay-mode" value="cod" class="text-light-primary focus:ring-light-primary" />
+              <div class="leading-tight">
+                <p class="font-label text-label-sm">Pay on Delivery</p>
+                <p class="text-[11px] text-light-on-surface-variant">COD / UPI</p>
+              </div>
+            </label>
+          </div>
+
+          <!-- UPI QR & UTR Panel -->
+          <div id="co-upi-panel" class="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-4 flex flex-col gap-3">
+            <div class="flex flex-col sm:flex-row items-center gap-4">
+              <img id="co-upi-qr" src="" alt="Scan UPI QR to pay" class="w-28 h-28 rounded-lg bg-white border border-light-outline-variant p-1 shrink-0" />
+              <div class="flex-1 flex flex-col gap-1.5 text-body-sm w-full">
+                <p class="font-label text-light-on-surface">Scan or pay via any UPI app</p>
+                <div class="flex items-center gap-2">
+                  <span id="co-upi-id" class="font-mono text-[12px] bg-white px-2.5 py-1 rounded border border-light-outline-variant truncate">9837282800@ybl</span>
+                  <button type="button" onclick="copyUpiId()" class="px-2.5 py-1 rounded bg-light-primary text-white text-[11px] font-label shrink-0">Copy</button>
+                </div>
+                <a id="co-upi-deeplink" href="#" class="w-fit inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-light-secondary text-white font-label text-[12px] hover:opacity-90 mt-0.5">
+                  <span class="material-symbols-outlined text-[15px]">qr_code_scanner</span>
+                  <span>Open UPI App</span>
+                </a>
+              </div>
+            </div>
+            <div>
+              <label for="co-utr" class="block font-label text-label-sm mb-1">UPI Transaction / UTR Reference ID (required after paying)</label>
+              <input id="co-utr" type="text" placeholder="e.g. 435612987012" class="w-full rounded-lg border-light-outline-variant bg-white font-mono text-body-sm focus:border-light-primary focus:ring-light-primary" />
+            </div>
+          </div>
+
+          <!-- Razorpay Info Panel -->
+          <div id="co-razorpay-panel" hidden class="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-3.5 text-body-sm text-light-on-surface-variant">
+            <span id="co-razorpay-status">Secure checkout powered by Razorpay (UPI, Visa/Mastercard/RuPay, NetBanking).</span>
+          </div>
         </div>
+
         <div class="rounded-lg bg-light-surface-container-low p-3 flex items-center justify-between">
           <span class="font-label text-label-md text-light-on-surface-variant">Payable Total</span>
           <span id="co-total-display" class="font-mono text-mono-md text-light-primary">₹0</span>
         </div>
-        <button type="submit"
+        <p class="text-[11px] text-light-on-surface-variant text-center">
+          By placing this order, you agree to our <a href="/return-policy" target="_blank" class="underline">Return</a>, <a href="/refund-policy" target="_blank" class="underline">Refund</a>, <a href="/privacy-policy" target="_blank" class="underline">Privacy Policy</a> &amp; <a href="/disclaimer" target="_blank" class="underline">Disclaimer</a>.
+        </p>
+        <button type="submit" id="co-submit-btn"
           class="w-full py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container">
-          Place Order
+          Confirm Payment &amp; Place Order
         </button>
       </form>
     </div>
@@ -661,8 +708,9 @@
     </div>
   </div>
 
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <script src="/js/api.js?v=2"></script>
-  <script src="/js/storefront.js"></script>
+  <script src="/js/storefront.js?v=2"></script>
 </body>
 
 </html>

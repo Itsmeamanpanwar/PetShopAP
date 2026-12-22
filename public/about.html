@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About Us — PetShopAP | Dr. Ashok Panwar</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/js/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-light-surface/95 backdrop-blur border-b border-light-outline-variant">
+    <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin h-20 flex items-center justify-between gap-4">
+      <a href="/" class="flex items-center gap-2.5 shrink-0">
+        <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary text-light-on-primary">
+          <span class="material-symbols-outlined text-[22px]">pets</span>
+        </span>
+        <div class="flex flex-col leading-tight">
+          <span id="nav-brand" class="font-headline text-headline-sm text-light-on-surface">PetShopAP</span>
+          <span id="nav-doctor" class="font-label text-[11px] text-light-on-surface-variant">Dr. Ashok Panwar</span>
+        </div>
+      </a>
+      <nav aria-label="Primary" class="hidden md:flex items-center gap-6">
+        <a href="/" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary">Home</a>
+        <a href="/#pets" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary">Pets</a>
+        <a href="/#accessories" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary">Accessories</a>
+        <a href="/about" class="font-label text-label-lg text-light-primary font-semibold">About</a>
+        <a href="/contact" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary">Contact</a>
+        <a href="/policies" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary">Policies</a>
+      </nav>
+      <a href="/login" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container">
+        <span class="material-symbols-outlined text-[18px]">person</span>
+        <span>Login</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <!-- Hero -->
+    <section class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin py-12 lg:py-16">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-6 flex flex-col gap-5">
+          <span class="inline-flex w-fit items-center gap-1.5 px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
+            <span class="material-symbols-outlined text-[15px]">verified</span>
+            <span id="about-exp-badge">30+ Years Veterinary Experience</span>
+          </span>
+          <h1 class="font-headline text-display-lg-mobile md:text-display-md text-light-on-surface">
+            Compassionate pet care, guided by Dr. Ashok Panwar.
+          </h1>
+          <p class="font-body text-body-lg text-light-on-surface-variant">
+            <strong class="text-light-on-surface">PetShopAP</strong> brings together three decades of trusted veterinary practice with ethical pet adoption, vet-approved daily essentials, and dependable local medical visits — all under the personal supervision of <strong class="text-light-on-surface" id="about-doc-name">Dr. Ashok Panwar</strong>.
+          </p>
+          <p class="font-body text-body-md text-light-on-surface-variant">
+            Every puppy, kitten, rabbit, and rescue listed on our platform is screened for health, vaccinations, and temperament before meeting a family. Every accessory we stock is selected with Indian weather, digestion, and pet safety in mind.
+          </p>
+          <div class="flex flex-wrap gap-3 pt-2">
+            <a href="/contact" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container">
+              <span class="material-symbols-outlined text-[19px]">mail</span>
+              <span>Contact Us</span>
+            </a>
+            <a id="about-call" href="tel:+919837282800" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-primary font-label text-label-lg hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-[19px]">call</span>
+              <span id="about-phone">+91 9837282800</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6">
+          <div class="rounded-2xl overflow-hidden border border-light-outline-variant bg-light-surface-container-lowest">
+            <img src="/images/hero-vet.jpg" alt="Dr. Ashok Panwar examining a healthy dog" class="w-full aspect-[16/10] object-cover" />
+            <div class="p-5 border-t border-light-outline-variant flex flex-wrap justify-between items-center gap-3">
+              <div>
+                <p class="font-label text-label-lg text-light-on-surface" id="about-card-doc">Dr. Ashok Panwar</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant" id="about-card-cred">BVSc &amp; AH • Veterinary Physician &amp; Surgeon</p>
+              </div>
+              <span class="font-mono text-mono-sm text-light-secondary" id="about-reg">VCI Registered Clinic</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pillars -->
+    <section class="bg-light-surface-container-low border-y border-light-outline-variant py-14">
+      <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin">
+        <div class="max-w-2xl mb-10">
+          <h2 class="font-headline text-headline-lg text-light-on-surface">Our Promise to Pet Families</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant mt-1">Simple principles that have guided Dr. Ashok Panwar's practice for over 30 years.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="p-6 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-3">
+            <span class="w-11 h-11 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center">
+              <span class="material-symbols-outlined">health_and_safety</span>
+            </span>
+            <h3 class="font-headline text-headline-sm">Zero Puppy Mills</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant">We encourage rescue adoptions (₹0 fee) and strictly verify every home-raised pet for age, maternal care, and vaccinations.</p>
+          </div>
+          <div class="p-6 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-3">
+            <span class="w-11 h-11 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center">
+              <span class="material-symbols-outlined">local_shipping</span>
+            </span>
+            <h3 class="font-headline text-headline-sm">Pan-India Delivery</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Vet-approved nutrition, bedding, collars, and grooming gear ship across India. Pet placements include climate-safe handovers.</p>
+          </div>
+          <div class="p-6 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-3">
+            <span class="w-11 h-11 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center">
+              <span class="material-symbols-outlined">distance</span>
+            </span>
+            <h3 class="font-headline text-headline-sm"><span id="about-radius">200 km</span> Vet Care Zone</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Direct home visits, vaccinations, deworming, grooming, and emergency first-aid within <span id="about-radius-2">200 km</span> of <span id="about-city">New Delhi</span>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Policy Links Card -->
+    <section class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin py-14">
+      <div class="rounded-2xl bg-light-surface-container-lowest border border-light-outline-variant p-6 sm:p-8">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Transparency &amp; Store Policies</h2>
+        <p class="font-body text-body-sm text-light-on-surface-variant mt-1 mb-6">Read how we handle returns, refunds, privacy, and veterinary disclaimers before placing an order or booking a visit.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <a href="/return-policy" class="card-lift p-4 rounded-xl bg-light-surface-container-low border border-light-outline-variant flex items-center gap-3">
+            <span class="material-symbols-outlined text-light-secondary">assignment_return</span>
+            <span class="font-label text-label-lg">Return Policy</span>
+          </a>
+          <a href="/refund-policy" class="card-lift p-4 rounded-xl bg-light-surface-container-low border border-light-outline-variant flex items-center gap-3">
+            <span class="material-symbols-outlined text-light-secondary">currency_rupee</span>
+            <span class="font-label text-label-lg">Refund Policy</span>
+          </a>
+          <a href="/privacy-policy" class="card-lift p-4 rounded-xl bg-light-surface-container-low border border-light-outline-variant flex items-center gap-3">
+            <span class="material-symbols-outlined text-light-secondary">shield</span>
+            <span class="font-label text-label-lg">Privacy Policy</span>
+          </a>
+          <a href="/disclaimer" class="card-lift p-4 rounded-xl bg-light-surface-container-low border border-light-outline-variant flex items-center gap-3">
+            <span class="material-symbols-outlined text-light-secondary">gavel</span>
+            <span class="font-label text-label-lg">Disclaimer</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-light-primary text-light-on-primary py-8 mt-auto">
+    <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin flex flex-wrap items-center justify-between gap-4 text-body-sm text-light-on-primary-container">
+      <span>© 2026 <strong class="text-white">PetShopAP</strong> — Dr. Ashok Panwar (+91 9837282800)</span>
+      <div class="flex flex-wrap gap-4">
+        <a href="/" class="hover:text-white">Home</a>
+        <a href="/about" class="hover:text-white">About</a>
+        <a href="/contact" class="hover:text-white">Contact</a>
+        <a href="/return-policy" class="hover:text-white">Return Policy</a>
+        <a href="/refund-policy" class="hover:text-white">Refund Policy</a>
+        <a href="/privacy-policy" class="hover:text-white">Privacy Policy</a>
+        <a href="/disclaimer" class="hover:text-white">Disclaimer</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/js/api.js?v=2"></script>
+  <script>
+    window.PanwarAPI.request('/api/bootstrap').then(d => {
+      const s = d.settings || {};
+      const set = (id, v) => { const el = document.getElementById(id); if (el && v) el.textContent = v; };
+      set('nav-brand', s.brandName);
+      set('nav-doctor', s.doctorName);
+      set('about-doc-name', s.doctorName);
+      set('about-card-doc', s.doctorName);
+      set('about-card-cred', s.credentials);
+      set('about-reg', s.registrationNo);
+      set('about-exp-badge', `${s.experienceYears || '30+'} Years Veterinary Experience`);
+      set('about-phone', s.phone);
+      set('about-radius', `${s.serviceRadiusKm || 200} km`);
+      set('about-radius-2', `${s.serviceRadiusKm || 200} km`);
+      set('about-city', s.clinicCity);
+      const cl = document.getElementById('about-call');
+      if (cl && s.phone) cl.href = window.PanwarAPI.telHref(s.phone);
+    }).catch(() => {});
+  </script>
+</body>
+</html>

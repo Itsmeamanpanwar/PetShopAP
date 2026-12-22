@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact Us — PetShopAP | Dr. Ashok Panwar</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="/js/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-light-surface/95 backdrop-blur border-b border-light-outline-variant">
+    <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin h-20 flex items-center justify-between gap-4">
+      <a href="/" class="flex items-center gap-2.5 shrink-0">
+        <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary text-light-on-primary">
+          <span class="material-symbols-outlined text-[22px]">pets</span>
+        </span>
+        <div class="flex flex-col leading-tight">
+          <span id="nav-brand" class="font-headline text-headline-sm text-light-on-surface">PetShopAP</span>
+          <span id="nav-doctor" class="font-label text-[11px] text-light-on-surface-variant">Dr. Ashok Panwar</span>
+        </div>
+      </a>
+      <nav aria-label="Primary" class="hidden md:flex items-center gap-6">
+        <a href="/" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary">Home</a>
+        <a href="/#pets" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary">Pets</a>
+        <a href="/#accessories" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary">Accessories</a>
+        <a href="/about" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary">About</a>
+        <a href="/contact" class="font-label text-label-lg text-light-primary font-semibold">Contact</a>
+        <a href="/policies" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary">Policies</a>
+      </nav>
+      <a href="/login" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container">
+        <span class="material-symbols-outlined text-[18px]">person</span>
+        <span>Login</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-md sm:px-page-margin py-12 lg:py-16">
+    <div class="max-w-2xl mb-10">
+      <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-light-secondary uppercase tracking-wider">
+        <span class="material-symbols-outlined text-[16px]">support_agent</span>
+        <span>Reach Dr. Ashok Panwar Directly</span>
+      </span>
+      <h1 class="font-headline text-display-md-mobile md:text-display-md text-light-on-surface mt-1">Contact Us</h1>
+      <p class="font-body text-body-md text-light-on-surface-variant mt-2">
+        Questions about pet adoption, pan-India accessory shipping, order refunds, or veterinary services within 200 km? Reach out anytime — we respond promptly during clinic hours.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- Contact Info Cards -->
+      <div class="lg:col-span-5 flex flex-col gap-4">
+        <div class="p-6 rounded-2xl bg-light-primary text-light-on-primary flex flex-col gap-4">
+          <div class="flex items-center gap-3">
+            <span class="w-11 h-11 rounded-full bg-white/15 flex items-center justify-center">
+              <span class="material-symbols-outlined">call</span>
+            </span>
+            <div>
+              <p class="font-label text-label-sm text-light-on-primary-container">Direct Helpline &amp; Emergencies</p>
+              <a id="ct-phone-link" href="tel:+919837282800" class="font-mono text-headline-sm text-white hover:underline">+91 9837282800</a>
+            </div>
+          </div>
+          <a id="ct-wa-link" href="https://wa.me/919837282800" target="_blank" rel="noopener" class="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-full bg-light-secondary text-white font-label text-label-md hover:opacity-90">
+            <span class="material-symbols-outlined text-[18px]">chat</span>
+            <span>Chat on WhatsApp</span>
+          </a>
+        </div>
+
+        <div class="p-5 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant flex items-start gap-3.5">
+          <span class="material-symbols-outlined text-light-secondary mt-0.5">mail</span>
+          <div>
+            <p class="font-label text-label-md">Email Support</p>
+            <a id="ct-email" href="mailto:dr.ashokpanwar@petshopap.in" class="font-body text-body-sm text-light-primary hover:underline">dr.ashokpanwar@petshopap.in</a>
+          </div>
+        </div>
+
+        <div class="p-5 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant flex items-start gap-3.5">
+          <span class="material-symbols-outlined text-light-secondary mt-0.5">location_on</span>
+          <div>
+            <p class="font-label text-label-md">Clinic Location &amp; Coverage</p>
+            <p id="ct-address" class="font-body text-body-sm text-light-on-surface-variant">New Delhi, India</p>
+            <p class="font-body text-[12px] text-light-secondary mt-1">All-India pet &amp; accessory delivery • Vet services within <span id="ct-radius">200 km</span></p>
+          </div>
+        </div>
+
+        <div class="p-5 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant flex items-start gap-3.5">
+          <span class="material-symbols-outlined text-light-secondary mt-0.5">schedule</span>
+          <div>
+            <p class="font-label text-label-md">Clinic Timings</p>
+            <p id="ct-timings" class="font-body text-body-sm text-light-on-surface-variant">Mon–Sat: 9:30 AM – 7:30 PM IST • Emergency On Call</p>
+          </div>
+        </div>
+
+        <div class="p-5 rounded-xl bg-light-error-container text-light-on-error-container text-body-sm flex items-start gap-2.5">
+          <span class="material-symbols-outlined shrink-0">emergency</span>
+          <span>For urgent pet injuries, poisoning, bleeding, or breathing trouble, please <strong>call +91 9837282800 immediately</strong> rather than waiting for an email reply.</span>
+        </div>
+      </div>
+
+      <!-- Message Form -->
+      <div class="lg:col-span-7 rounded-2xl bg-light-surface-container-lowest border border-light-outline-variant p-6 sm:p-8 flex flex-col gap-5">
+        <div>
+          <h2 class="font-headline text-headline-md text-light-on-surface">Send Us a Message</h2>
+          <p class="font-body text-body-sm text-light-on-surface-variant">Your message goes directly into Dr. Ashok Panwar's clinic dashboard.</p>
+        </div>
+
+        <form id="contact-form" class="flex flex-col gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="c-name" class="block font-label text-label-md mb-1">Your Name</label>
+              <input id="c-name" type="text" required placeholder="Ananya Verma" class="w-full rounded-lg border-light-outline-variant bg-light-surface text-body-md focus:border-light-primary focus:ring-light-primary" />
+            </div>
+            <div>
+              <label for="c-phone" class="block font-label text-label-md mb-1">Phone Number</label>
+              <input id="c-phone" type="tel" required placeholder="+91 98XXXXXXXX" class="w-full rounded-lg border-light-outline-variant bg-light-surface text-body-md focus:border-light-primary focus:ring-light-primary" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="c-email" class="block font-label text-label-md mb-1">Email Address</label>
+              <input id="c-email" type="email" required placeholder="you@example.com" class="w-full rounded-lg border-light-outline-variant bg-light-surface text-body-md focus:border-light-primary focus:ring-light-primary" />
+            </div>
+            <div>
+              <label for="c-topic" class="block font-label text-label-md mb-1">Topic</label>
+              <select id="c-topic" class="w-full rounded-lg border-light-outline-variant bg-light-surface text-body-md focus:border-light-primary focus:ring-light-primary">
+                <option>General Query</option>
+                <option>Order / Delivery Support</option>
+                <option>Return or Refund Request</option>
+                <option>Pet Adoption / Purchase</option>
+                <option>Veterinary Service (200 km)</option>
+                <option>Payment Verification</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="c-message" class="block font-label text-label-md mb-1">Message</label>
+            <textarea id="c-message" rows="5" required placeholder="Include your order ID (if any), city, and how Dr. Ashok Panwar's team can help." class="w-full rounded-lg border-light-outline-variant bg-light-surface text-body-md focus:border-light-primary focus:ring-light-primary"></textarea>
+          </div>
+
+          <button type="submit" class="w-full sm:w-fit inline-flex items-center justify-center gap-2 px-8 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
+            <span class="material-symbols-outlined text-[19px]">send</span>
+            <span>Send Message</span>
+          </button>
+        </form>
+
+        <div id="contact-success" hidden class="rounded-xl p-4 bg-light-secondary-container text-light-on-secondary-container text-body-sm flex items-start gap-2.5">
+          <span class="material-symbols-outlined shrink-0">check_circle</span>
+          <div><strong>Message received!</strong> Dr. Ashok Panwar's team will reach out to you shortly. Reference ID: <span id="contact-ref" class="font-mono font-bold"></span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bg-light-primary text-light-on-primary py-8 mt-auto">
+    <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin flex flex-wrap items-center justify-between gap-4 text-body-sm text-light-on-primary-container">
+      <span>© 2026 <strong class="text-white">PetShopAP</strong> — Dr. Ashok Panwar (+91 9837282800)</span>
+      <div class="flex flex-wrap gap-4">
+        <a href="/" class="hover:text-white">Home</a>
+        <a href="/about" class="hover:text-white">About</a>
+        <a href="/contact" class="hover:text-white">Contact</a>
+        <a href="/return-policy" class="hover:text-white">Return Policy</a>
+        <a href="/refund-policy" class="hover:text-white">Refund Policy</a>
+        <a href="/privacy-policy" class="hover:text-white">Privacy Policy</a>
+        <a href="/disclaimer" class="hover:text-white">Disclaimer</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/js/api.js?v=2"></script>
+  <script>
+    const API = window.PanwarAPI;
+    API.request('/api/bootstrap').then(d => {
+      const s = d.settings || {};
+      const set = (id, v) => { const el = document.getElementById(id); if (el && v) el.textContent = v; };
+      set('nav-brand', s.brandName);
+      set('nav-doctor', s.doctorName);
+      set('ct-timings', s.timings);
+      set('ct-radius', `${s.serviceRadiusKm || 200} km`);
+      set('ct-address', `${s.clinicAddress || ''} • ${s.clinicCity || 'New Delhi'}, ${s.clinicState || 'India'}`.replace(/^ • /, ''));
+      if (s.phone) {
+        const pl = document.getElementById('ct-phone-link');
+        pl.textContent = s.phone;
+        pl.href = API.telHref(s.phone);
+        document.getElementById('ct-wa-link').href = API.whatsappHref(s.phone, `Hello ${s.doctorName || 'Dr. Ashok Panwar'}, I have a query from PetShopAP Contact page.`);
+      }
+      if (s.email) {
+        const el = document.getElementById('ct-email');
+        el.textContent = s.email;
+        el.href = `mailto:${s.email}`;
+      }
+      if (d.user) {
+        document.getElementById('c-name').value = d.user.name || '';
+        document.getElementById('c-phone').value = d.user.phone || '';
+        document.getElementById('c-email').value = d.user.email || '';
+      }
+    }).catch(() => {});
+
+    document.getElementById('contact-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await API.request('/api/contact', {
+          method: 'POST',
+          body: {
+            name: document.getElementById('c-name').value.trim(),
+            phone: document.getElementById('c-phone').value.trim(),
+            email: document.getElementById('c-email').value.trim(),
+            topic: document.getElementById('c-topic').value,
+            message: document.getElementById('c-message').value.trim()
+          }
+        });
+        document.getElementById('contact-ref').textContent = res.messageRecord.id;
+        document.getElementById('contact-success').removeAttribute('hidden');
+        document.getElementById('c-message').value = '';
+        API.toast('Message sent to Dr. Ashok Panwar!', 'success');
+      } catch (err) {
+        API.toast(err.message, 'error');
+      }
+    });
+  </script>
+</body>
+</html>

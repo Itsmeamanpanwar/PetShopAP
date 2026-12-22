@@ -1,4 +1,5 @@
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -198,10 +199,144 @@ function enrichCart(userId, db) {
   };
 }
 
+function getPaymentConfig(settings) {
+  const keyId = process.env.RAZORPAY_KEY_ID || '';
+  const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
+  return {
+    razorpayEnabled: Boolean(keyId && keySecret),
+    razorpayKeyId: keyId && keySecret ? keyId : '',
+    upiId: (settings && settings.upiId) || '9837282800@ybl',
+    upiName: (settings && settings.upiName) || 'PetShopAP - Dr. Ashok Panwar'
+  };
+}
+
+function createRazorpayOrder(amountInr, receipt) {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  const payload = JSON.stringify({
+    amount: Math.round(Number(amountInr) * 100), // paise
+    currency: 'INR',
+    receipt: String(receipt).slice(0, 40)
+  });
+  const authHeader = 'Basic ' + Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+  return new Promise((resolve, reject) => {
+    const req = https.request({
+      hostname: 'api.razorpay.com',
+      path: '/v1/orders',
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(payload),
+        'Authorization': authHeader
+      }
+    }, (res) => {
+      const chunks = [];
+      res.on('data', c => chunks.push(c));
+      res.on('end', () => {
+        const raw = Buffer.concat(chunks).toString('utf-8');
+        let parsed = {};
+        try { parsed = JSON.parse(raw); } catch { /* ignore */ }
+        if (res.statusCode >= 200 && res.statusCode < 300) resolve(parsed);
+        else reject(new Error(parsed.error?.description || `Razorpay error (${res.statusCode})`));
+      });
+    });
+    req.on('error', reject);
+    req.write(payload);
+    req.end();
+  });
+}
+
+function verifyRazorpaySignature(orderId, paymentId, signature) {
+  const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
+  if (!keySecret || !orderId || !paymentId || !signature) return false;
+  const expected = crypto
+    .createHmac('sha256', keySecret)
+    .update(`${orderId}|${paymentId}`)
+    .digest('hex');
+  const a = Buffer.from(expected, 'utf-8');
+  const b = Buffer.from(String(signature), 'utf-8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function createOrderFromCart(db, auth, body, paymentInfo) {
+  const cart = enrichCart(auth.user.id, db);
+  if (!cart.items.length) return { error: 'Your cart is empty.', status: 400 };
+
+  const city = String(body.city || auth.user.city || '').trim();
+  const state = String(body.state || auth.user.state || findCity(city)?.state || 'India').trim();
+  const pincode = String(body.pincode || auth.user.pincode || '').replace(/\D/g, '');
+  const address = String(body.address || auth.user.address || '').trim();
+  const phone = String(body.phone || auth.user.phone || '').trim();
+
+  if (!city || !address) return { error: 'Please provide your delivery city and full address.', status: 400 };
+  if (pincode.length !== 6) return { error: 'Please enter a valid 6-digit Indian PIN code.', status: 400 };
+
+  for (const item of cart.items) {
+    const acc = db.accessories.find(a => a.id === item.accessoryId);
+    if (!acc) return { error: `${item.name} is no longer available.`, status: 400 };
+    if (acc.stock < item.qty) {
+      return { error: `Only ${acc.stock} left in stock for ${acc.name}.`, status: 400 };
+    }
+  }
+  for (const item of cart.items) {
+    const acc = db.accessories.find(a => a.id === item.accessoryId);
+    acc.stock = Math.max(0, acc.stock - item.qty);
+  }
+
+  const subtotal = cart.subtotal;
+  const freeThreshold = Number(db.settings.freeShippingThreshold) || 1499;
+  const shippingFee = subtotal >= freeThreshold ? 0 : (Number(db.settings.standardShippingFee) || 149);
+  const total = subtotal + shippingFee;
+  const orderNum = 1001 + db.orders.length;
+
+  const order = {
+    id: `ORD-${orderNum}`,
+    userId: auth.user.id,
+    clientName: auth.user.name,
+    clientPhone: phone,
+    items: cart.items.map(i => ({ accessoryId: i.accessoryId, name: i.name, price: i.price, qty: i.qty })),
+    subtotal,
+    shippingFee,
+    total,
+    city,
+    state,
+    pincode,
+    address,
+    paymentMethod: paymentInfo.paymentMethod,
+    paymentStatus: paymentInfo.paymentStatus,
+    paymentRef: paymentInfo.paymentRef || '',
+    status: paymentInfo.paymentStatus === 'paid' ? 'confirmed' : 'pending',
+    deliveryScope: 'Pan-India Accessory Delivery',
+    createdAt: nowIso()
+  };
+  db.orders.unshift(order);
+  delete db.carts[auth.user.id];
+
+  logActivity(db, {
+    userId: auth.user.id,
+    clientName: auth.user.name,
+    city,
+    type: 'order',
+    summary: `Placed order ${order.id} (${order.paymentMethod}${order.paymentStatus === 'paid' ? ' • PAID' : ''})`,
+    value: total
+  });
+  writeDb(db);
+  return { order, cart: enrichCart(auth.user.id, db) };
+}
+
 function serveStatic(req, res, pathname) {
   const aliases = {
     '/': 'index.html',
     '/home': 'index.html',
+    '/about': 'about.html',
+    '/about-us': 'about.html',
+    '/contact': 'contact.html',
+    '/policies': 'policies.html',
+    '/return-policy': 'policies.html',
+    '/refund-policy': 'policies.html',
+    '/privacy-policy': 'policies.html',
+    '/disclaimer': 'policies.html',
     '/login': 'login.html',
     '/admin-login': 'admin-login.html',
     '/account': 'account.html',
@@ -240,6 +375,7 @@ async function handleApi(req, res, urlObj) {
     const cart = auth ? enrichCart(auth.user.id, db) : null;
     return sendJson(res, 200, {
       settings: db.settings,
+      paymentConfig: getPaymentConfig(db.settings),
       pets: db.pets,
       accessories: db.accessories,
       services: db.services,
@@ -247,6 +383,44 @@ async function handleApi(req, res, urlObj) {
       user: auth ? sanitizeUser(auth.user) : null,
       cart
     });
+  }
+
+  // ---- PUBLIC CONTACT FORM ----
+  if (method === 'POST' && pathname === '/api/contact') {
+    const body = await readBody(req);
+    const name = String(body.name || '').trim();
+    const phone = String(body.phone || '').trim();
+    const email = String(body.email || '').trim().toLowerCase();
+    const topic = String(body.topic || 'General Query').trim();
+    const message = String(body.message || '').trim();
+
+    if (name.length < 2) return sendJson(res, 400, { error: 'Please enter your name.' });
+    if (normalizePhone(phone).length < 10) return sendJson(res, 400, { error: 'Please enter a valid phone number.' });
+    if (!email.includes('@')) return sendJson(res, 400, { error: 'Please enter a valid email address.' });
+    if (message.length < 5) return sendJson(res, 400, { error: 'Please write a short message.' });
+
+    if (!Array.isArray(db.messages)) db.messages = [];
+    const rec = {
+      id: `MSG-${101 + db.messages.length}`,
+      name,
+      phone,
+      email,
+      topic,
+      message,
+      status: 'new',
+      createdAt: nowIso()
+    };
+    db.messages.unshift(rec);
+    logActivity(db, {
+      userId: getSession(req, db)?.user?.id || null,
+      clientName: name,
+      city: 'Contact Form',
+      type: 'message',
+      summary: `Contact (${topic}): ${message.slice(0, 90)}`,
+      value: 0
+    });
+    writeDb(db);
+    return sendJson(res, 201, { messageRecord: rec });
   }
 
   // ---- PUBLIC 200 KM SERVICE RANGE CHECK ----
@@ -441,76 +615,74 @@ async function handleApi(req, res, urlObj) {
     return sendJson(res, 200, enrichCart(auth.user.id, db));
   }
 
-  // ---- CLIENT ORDERS (PAN-INDIA ACCESSORIES) ----
-  if (method === 'POST' && pathname === '/api/orders') {
+  // ---- RAZORPAY ONLINE PAYMENT ----
+  if (method === 'POST' && pathname === '/api/payments/razorpay/create-order') {
     const auth = requireAuth(req, res, db);
     if (!auth) return;
-    const body = await readBody(req);
-    const cart = enrichCart(auth.user.id, db);
-    if (!cart.items.length) {
-      return sendJson(res, 400, { error: 'Your cart is empty.' });
+    const payCfg = getPaymentConfig(db.settings);
+    if (!payCfg.razorpayEnabled) {
+      return sendJson(res, 503, {
+        error: 'Razorpay gateway keys are not configured on this server yet. Please use UPI (QR / App) or Cash on Delivery.'
+      });
     }
-    const city = String(body.city || auth.user.city || '').trim();
-    const state = String(body.state || auth.user.state || findCity(city)?.state || 'India').trim();
-    const pincode = String(body.pincode || auth.user.pincode || '').replace(/\D/g, '');
-    const address = String(body.address || auth.user.address || '').trim();
-    const phone = String(body.phone || auth.user.phone || '').trim();
-    const paymentMethod = String(body.paymentMethod || 'COD / UPI on Delivery').trim();
-
-    if (!city || !address) return sendJson(res, 400, { error: 'Please provide your delivery city and full address.' });
-    if (pincode.length !== 6) return sendJson(res, 400, { error: 'Please enter a valid 6-digit Indian PIN code.' });
-
-    // Stock check
+    const cart = enrichCart(auth.user.id, db);
+    if (!cart.items.length) return sendJson(res, 400, { error: 'Your cart is empty.' });
     for (const item of cart.items) {
       const acc = db.accessories.find(a => a.id === item.accessoryId);
-      if (!acc) return sendJson(res, 400, { error: `${item.name} is no longer available.` });
-      if (acc.stock < item.qty) {
-        return sendJson(res, 400, { error: `Only ${acc.stock} left in stock for ${acc.name}.` });
+      if (!acc || acc.stock < item.qty) {
+        return sendJson(res, 400, { error: `Insufficient stock for ${item.name}.` });
       }
     }
-    // Deduct stock
-    for (const item of cart.items) {
-      const acc = db.accessories.find(a => a.id === item.accessoryId);
-      acc.stock = Math.max(0, acc.stock - item.qty);
-    }
-
     const subtotal = cart.subtotal;
     const freeThreshold = Number(db.settings.freeShippingThreshold) || 1499;
     const shippingFee = subtotal >= freeThreshold ? 0 : (Number(db.settings.standardShippingFee) || 149);
     const total = subtotal + shippingFee;
-    const orderNum = 1001 + db.orders.length;
-
-    const order = {
-      id: `ORD-${orderNum}`,
-      userId: auth.user.id,
-      clientName: auth.user.name,
-      clientPhone: phone,
-      items: cart.items.map(i => ({ accessoryId: i.accessoryId, name: i.name, price: i.price, qty: i.qty })),
-      subtotal,
-      shippingFee,
-      total,
-      city,
-      state,
-      pincode,
-      address,
-      paymentMethod,
-      status: 'pending',
-      deliveryScope: 'Pan-India Accessory Delivery',
-      createdAt: nowIso()
-    };
-    db.orders.unshift(order);
-    delete db.carts[auth.user.id];
-
-    logActivity(db, {
-      userId: auth.user.id,
-      clientName: auth.user.name,
-      city,
-      type: 'order',
-      summary: `Placed pan-India order ${order.id} (${order.items.length} item${order.items.length > 1 ? 's' : ''})`,
-      value: total
+    const receipt = `psap_${Date.now()}`;
+    const rzOrder = await createRazorpayOrder(total, receipt);
+    return sendJson(res, 200, {
+      keyId: payCfg.razorpayKeyId,
+      razorpayOrderId: rzOrder.id,
+      amount: rzOrder.amount,
+      currency: rzOrder.currency,
+      totalInr: total
     });
-    writeDb(db);
-    return sendJson(res, 201, { order, cart: enrichCart(auth.user.id, db) });
+  }
+
+  if (method === 'POST' && pathname === '/api/payments/razorpay/verify') {
+    const auth = requireAuth(req, res, db);
+    if (!auth) return;
+    const body = await readBody(req);
+    const ok = verifyRazorpaySignature(body.razorpay_order_id, body.razorpay_payment_id, body.razorpay_signature);
+    if (!ok) {
+      return sendJson(res, 400, { error: 'Payment signature verification failed. Please contact +91 9837282800 if money was deducted.' });
+    }
+    const result = createOrderFromCart(db, auth, body, {
+      paymentMethod: 'Razorpay (Online)',
+      paymentStatus: 'paid',
+      paymentRef: String(body.razorpay_payment_id)
+    });
+    if (result.error) return sendJson(res, result.status || 400, { error: result.error });
+    return sendJson(res, 201, result);
+  }
+
+  // ---- CLIENT ORDERS (UPI / COD) ----
+  if (method === 'POST' && pathname === '/api/orders') {
+    const auth = requireAuth(req, res, db);
+    if (!auth) return;
+    const body = await readBody(req);
+    const methodLabel = String(body.paymentMethod || 'Cash on Delivery (COD)').trim();
+    const isUpi = methodLabel.toLowerCase().includes('upi');
+    const paymentRef = String(body.paymentRef || '').trim().slice(0, 64);
+    if (isUpi && paymentRef.length < 6) {
+      return sendJson(res, 400, { error: 'Please enter the UPI Transaction / UTR ID (at least 6 characters) after completing payment.' });
+    }
+    const result = createOrderFromCart(db, auth, body, {
+      paymentMethod: methodLabel,
+      paymentStatus: isUpi ? 'verification_pending' : 'unpaid',
+      paymentRef
+    });
+    if (result.error) return sendJson(res, result.status || 400, { error: result.error });
+    return sendJson(res, 201, result);
   }
 
   // ---- CLIENT PET INQUIRY / ADOPTION / BUY (PAN-INDIA) ----
@@ -682,8 +854,10 @@ async function handleApi(req, res, urlObj) {
       const revenueOrders = db.orders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + o.total, 0);
       const revenueBookings = db.bookings.filter(b => b.status === 'confirmed' || b.status === 'completed').reduce((s, b) => s + b.price, 0);
 
+      if (!Array.isArray(db.messages)) db.messages = [];
       return sendJson(res, 200, {
         settings: db.settings,
+        paymentConfig: getPaymentConfig(db.settings),
         stats: {
           totalClients: clients.length,
           totalPets: db.pets.length,
@@ -696,6 +870,7 @@ async function handleApi(req, res, urlObj) {
           totalOrders: db.orders.length,
           pendingInquiries: db.inquiries.filter(i => i.status === 'pending').length,
           pendingBookings: db.bookings.filter(b => b.status === 'pending').length,
+          pendingMessages: db.messages.filter(m => m.status === 'new').length,
           totalRevenue: revenueOrders + revenueBookings
         },
         pets: db.pets,
@@ -704,6 +879,7 @@ async function handleApi(req, res, urlObj) {
         orders: db.orders,
         inquiries: db.inquiries,
         bookings: db.bookings,
+        messages: db.messages,
         activeCarts,
         clients,
         activities: db.activities.slice(0, 80),
@@ -967,25 +1143,47 @@ async function handleApi(req, res, urlObj) {
       }
     }
 
-    // ---- ORDER STATUS ----
+    // ---- ORDER STATUS & PAYMENT STATUS ----
     const ordMatch = pathname.match(/^\/api\/admin\/orders\/([^/]+)$/);
     if (ordMatch && method === 'PATCH') {
       const ord = db.orders.find(o => o.id === decodeURIComponent(ordMatch[1]));
       if (!ord) return sendJson(res, 404, { error: 'Order not found.' });
       const b = await readBody(req);
+      let changed = [];
       if (['pending', 'confirmed', 'dispatched', 'delivered', 'cancelled'].includes(b.status)) {
         ord.status = b.status;
+        changed.push(`status → ${ord.status}`);
+      }
+      if (['unpaid', 'verification_pending', 'paid', 'refunded'].includes(b.paymentStatus)) {
+        ord.paymentStatus = b.paymentStatus;
+        changed.push(`payment → ${ord.paymentStatus}`);
+      }
+      if (changed.length) {
         logActivity(db, {
           userId: auth.user.id,
           clientName: auth.user.name,
           city: ord.city,
           type: 'admin',
-          summary: `Marked order ${ord.id} (${ord.clientName}) as ${ord.status}`,
+          summary: `Order ${ord.id} (${ord.clientName}): ${changed.join(', ')}`,
           value: ord.total
         });
         writeDb(db);
       }
       return sendJson(res, 200, { order: ord });
+    }
+
+    // ---- CONTACT MESSAGES STATUS ----
+    const msgMatch = pathname.match(/^\/api\/admin\/messages\/([^/]+)$/);
+    if (msgMatch && method === 'PATCH') {
+      if (!Array.isArray(db.messages)) db.messages = [];
+      const msg = db.messages.find(m => m.id === decodeURIComponent(msgMatch[1]));
+      if (!msg) return sendJson(res, 404, { error: 'Message not found.' });
+      const b = await readBody(req);
+      if (['new', 'replied', 'closed'].includes(b.status)) {
+        msg.status = b.status;
+        writeDb(db);
+      }
+      return sendJson(res, 200, { messageRecord: msg });
     }
 
     // ---- INQUIRY STATUS ----
@@ -1058,7 +1256,7 @@ async function handleApi(req, res, urlObj) {
     if (method === 'PATCH' && pathname === '/api/admin/settings') {
       const b = await readBody(req);
       const s = db.settings;
-      const textFields = ['brandName', 'doctorName', 'credentials', 'phone', 'email', 'registrationNo', 'clinicAddress', 'clinicCity', 'clinicState', 'timings', 'experienceYears'];
+      const textFields = ['brandName', 'doctorName', 'credentials', 'phone', 'email', 'registrationNo', 'clinicAddress', 'clinicCity', 'clinicState', 'timings', 'experienceYears', 'upiId', 'upiName'];
       for (const f of textFields) {
         if (b[f] !== undefined && String(b[f]).trim() !== '') s[f] = String(b[f]).trim();
       }

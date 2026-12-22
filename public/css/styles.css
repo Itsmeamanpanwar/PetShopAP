@@ -80,6 +80,13 @@ body {
 .status-reserved { background: #FFF3CD; color: #7C5200; }
 .status-adopted { background: #D1E6E9; color: #132628; }
 .status-sold { background: #F0DFD8; color: #4A3428; }
+.status-paid { background: #C2ED8D; color: #1E3700; }
+.status-verification_pending { background: #FFF3CD; color: #7C5200; }
+.status-unpaid { background: #EFEEEB; color: #4F453F; }
+.status-refunded { background: #FFDAD6; color: #93000A; }
+.status-new { background: #FFF3CD; color: #7C5200; }
+.status-replied { background: #C2ED8D; color: #1E3700; }
+.status-closed { background: #EFEEEB; color: #4F453F; }
 
 /* Nice thin scrollbars */
 .thin-scroll::-webkit-scrollbar {

@@ -14,8 +14,9 @@ const TAB_TITLES = {
   carts: 'Live Client Carts',
   inquiries: 'Pet Adoption & Buy Inquiries',
   bookings: 'Service Bookings (≤200 km)',
+  messages: 'Contact & Support Messages',
   clients: 'Registered Clients Directory',
-  settings: 'Clinic Settings & Security'
+  settings: 'Clinic & Payment Settings'
 };
 
 async function loadAdminData(showToast = false) {
@@ -49,6 +50,7 @@ function updateSidebarBadges() {
   setBadge('nav-badge-carts', s.activeCartsCount);
   setBadge('nav-badge-inquiries', s.pendingInquiries);
   setBadge('nav-badge-bookings', s.pendingBookings);
+  setBadge('nav-badge-messages', s.pendingMessages || 0);
 
   document.getElementById('side-doc-name').textContent = db.settings.doctorName;
   document.getElementById('side-doc-phone').textContent = db.settings.phone;
@@ -83,6 +85,7 @@ function renderCurrentTab() {
     case 'carts': root.innerHTML = renderCartsTab(); break;
     case 'inquiries': root.innerHTML = renderInquiriesTab(); break;
     case 'bookings': root.innerHTML = renderBookingsTab(); break;
+    case 'messages': root.innerHTML = renderMessagesTab(); break;
     case 'clients': root.innerHTML = renderClientsTab(); break;
     case 'settings': root.innerHTML = renderSettingsTab(); bindSettingsForms(); break;
   }
@@ -382,10 +385,15 @@ function renderOrdersTab() {
                 <td class="p-4">
                   <p class="font-label">${API.esc(o.clientName)}</p>
                   <p class="text-[12px] text-light-on-surface-variant">${API.esc(o.address)}, ${API.esc(o.city)}, ${API.esc(o.state)} — ${API.esc(o.pincode)}</p>
-                  <p class="text-[11px] text-light-secondary">${API.esc(o.paymentMethod)}</p>
+                  <p class="text-[11px] text-light-secondary">${API.esc(o.paymentMethod)}${o.paymentRef ? ` • <span class="font-mono">${API.esc(o.paymentRef)}</span>` : ''}</p>
                 </td>
                 <td class="p-4">${o.items.map(i => `<div>${i.qty}× ${API.esc(i.name)}</div>`).join('')}</td>
-                <td class="p-4 font-mono font-bold whitespace-nowrap">${API.formatINR(o.total)}</td>
+                <td class="p-4 whitespace-nowrap">
+                  <div class="font-mono font-bold">${API.formatINR(o.total)}</div>
+                  <select onchange="updateOrderPaymentStatus('${API.esc(o.id)}', this.value)" class="mt-1 rounded-full border-light-outline-variant text-[11px] font-label py-0.5 pl-2.5 pr-6 status-${API.esc(o.paymentStatus || 'unpaid')}">
+                    ${[['unpaid', 'Unpaid'], ['verification_pending', 'Verify UPI'], ['paid', 'Paid'], ['refunded', 'Refunded']].map(([v, l]) => `<option value="${v}" ${(o.paymentStatus || 'unpaid') === v ? 'selected' : ''}>${l}</option>`).join('')}
+                  </select>
+                </td>
                 <td class="p-4">
                   <select onchange="updateEntityStatus('orders', '${API.esc(o.id)}', this.value)" class="rounded-full border-light-outline-variant text-[12px] font-label py-1 pl-3 pr-7 status-${API.esc(o.status)}">
                     ${['pending', 'confirmed', 'dispatched', 'delivered', 'cancelled'].map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${API.statusLabel(st)}</option>`).join('')}
@@ -638,8 +646,28 @@ function renderSettingsTab() {
           </div>
         </div>
 
+        <div class="pt-3 border-t border-light-outline-variant flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-headline text-headline-sm">Payment Settings (UPI &amp; Razorpay)</h3>
+            <span class="px-3 py-1 rounded-full text-[11px] font-label ${db.paymentConfig?.razorpayEnabled ? 'bg-light-secondary-container text-light-on-secondary-container' : 'bg-light-surface-variant text-light-on-surface-variant'}">
+              ${db.paymentConfig?.razorpayEnabled ? 'Razorpay Live ✓' : 'Razorpay: Add env keys'}
+            </span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-label text-label-sm mb-1">Clinic UPI ID (for QR Checkout)</label>
+              <input name="upiId" value="${API.esc(s.upiId || '9837282800@ybl')}" placeholder="yourname@ybl" class="w-full rounded-lg border-light-outline-variant font-mono text-body-md" />
+            </div>
+            <div>
+              <label class="block font-label text-label-sm mb-1">UPI Payee Display Name</label>
+              <input name="upiName" value="${API.esc(s.upiName || 'PetShopAP - Dr. Ashok Panwar')}" class="w-full rounded-lg border-light-outline-variant text-body-md" />
+            </div>
+          </div>
+          <p class="text-[12px] text-light-on-surface-variant">To enable instant Card / NetBanking checkout via Razorpay, set <code class="font-mono">RAZORPAY_KEY_ID</code> and <code class="font-mono">RAZORPAY_KEY_SECRET</code> in Vercel Environment Variables and redeploy.</p>
+        </div>
+
         <button type="submit" class="w-fit px-6 py-2.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container">
-          Save Clinic Settings
+          Save Clinic &amp; Payment Settings
         </button>
       </form>
 
@@ -733,6 +761,49 @@ window.updateEntityStatus = async function (resource, id, status) {
     API.toast(err.message, 'error');
   }
 };
+
+window.updateOrderPaymentStatus = async function (id, paymentStatus) {
+  try {
+    await API.request(`/api/admin/orders/${encodeURIComponent(id)}`, { method: 'PATCH', body: { paymentStatus } });
+    API.toast(`Payment status for ${id} → ${paymentStatus}`, 'success');
+    loadAdminData();
+  } catch (err) {
+    API.toast(err.message, 'error');
+  }
+};
+
+function renderMessagesTab() {
+  const msgs = db.messages || [];
+  if (!msgs.length) {
+    return `<div class="p-12 text-center rounded-xl bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant">No contact messages yet.</div>`;
+  }
+  return `
+    <div class="grid grid-cols-1 gap-4">
+      ${msgs.map(m => `
+        <div class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-5 flex flex-col gap-3">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-mono-sm font-bold">${API.esc(m.id)}</span>
+                <span class="font-label text-label-lg">${API.esc(m.name)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-label bg-light-surface-container-low border border-light-outline-variant">${API.esc(m.topic)}</span>
+              </div>
+              <p class="text-[12px] text-light-on-surface-variant mt-0.5">${API.esc(m.email)} • ${API.esc(m.phone)} • ${API.timeAgo(m.createdAt)}</p>
+            </div>
+            <select onchange="updateEntityStatus('messages', '${API.esc(m.id)}', this.value)" class="rounded-full border-light-outline-variant text-[12px] font-label py-1 pl-3 pr-7 status-${API.esc(m.status)}">
+              ${['new', 'replied', 'closed'].map(st => `<option value="${st}" ${m.status === st ? 'selected' : ''}>${API.statusLabel(st)}</option>`).join('')}
+            </select>
+          </div>
+          <p class="text-body-sm text-light-on-surface bg-light-surface-container-low rounded-lg p-3">${API.esc(m.message)}</p>
+          <div class="flex flex-wrap gap-2">
+            <a href="${API.telHref(m.phone)}" class="px-4 py-1.5 rounded-full bg-light-surface-container-low border border-light-outline-variant text-label-sm">Call</a>
+            <a href="${API.whatsappHref(m.phone, `Hello ${m.name}, replying to your PetShopAP message (${m.id}) — Dr. Ashok Panwar.`)}" target="_blank" class="px-4 py-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container text-label-sm">Reply on WhatsApp</a>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
 
 window.deleteCatalogItem = async function (resource, id, name) {
   if (!confirm(`Delete "${name}" permanently? This will remove it from the storefront.`)) return;

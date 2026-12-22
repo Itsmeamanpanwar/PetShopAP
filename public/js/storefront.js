@@ -52,6 +52,7 @@ async function initStorefront() {
   try {
     const data = await API.request('/api/bootstrap');
     state.settings = data.settings || {};
+    state.paymentConfig = data.paymentConfig || { razorpayEnabled: false, upiId: '9837282800@ybl', upiName: 'PetShopAP' };
     state.pets = data.pets || [];
     state.accessories = data.accessories || [];
     state.services = data.services || [];
@@ -469,8 +470,67 @@ window.openCheckoutModal = function () {
   document.getElementById('co-city').value = state.user.city || '';
   document.getElementById('co-state').value = state.user.state || '';
   document.getElementById('co-address').value = state.user.address || '';
+  document.getElementById('co-utr').value = '';
   renderCartDrawer();
+  refreshPaymentUi();
   document.getElementById('checkout-modal').removeAttribute('hidden');
+};
+
+function getPayableTotal() {
+  const subtotal = state.cart.subtotal || 0;
+  const freeThreshold = Number(state.settings.freeShippingThreshold) || 1499;
+  const shipping = subtotal >= freeThreshold ? 0 : (Number(state.settings.standardShippingFee) || 149);
+  return subtotal + shipping;
+}
+
+function getSelectedPayMode() {
+  const r = document.querySelector('input[name="co-pay-mode"]:checked');
+  return r ? r.value : 'upi';
+}
+
+function refreshPaymentUi() {
+  const mode = getSelectedPayMode();
+  const cfg = state.paymentConfig || {};
+  const total = getPayableTotal();
+  const upiId = cfg.upiId || '9837282800@ybl';
+  const upiName = cfg.upiName || 'PetShopAP';
+  const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(upiName)}&am=${total}&cu=INR&tn=${encodeURIComponent('PetShopAP Order')}`;
+
+  document.getElementById('co-upi-id').textContent = upiId;
+  document.getElementById('co-upi-deeplink').setAttribute('href', upiUri);
+  document.getElementById('co-upi-qr').src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiUri)}`;
+
+  const upiPanel = document.getElementById('co-upi-panel');
+  const rzPanel = document.getElementById('co-razorpay-panel');
+  const rzStatus = document.getElementById('co-razorpay-status');
+  const submitBtn = document.getElementById('co-submit-btn');
+
+  upiPanel.hidden = mode !== 'upi';
+  rzPanel.hidden = mode !== 'razorpay';
+
+  if (mode === 'razorpay') {
+    if (cfg.razorpayEnabled) {
+      rzStatus.textContent = 'Secure checkout powered by Razorpay (UPI, Visa/Mastercard/RuPay, NetBanking, Wallets).';
+      submitBtn.textContent = `Pay ${API.formatINR(total)} via Razorpay`;
+    } else {
+      rzStatus.innerHTML = '<strong>Razorpay gateway keys not set yet.</strong> Add <code>RAZORPAY_KEY_ID</code> &amp; <code>RAZORPAY_KEY_SECRET</code> in Vercel Environment Variables to enable card/netbanking checkout — or choose <strong>UPI / QR</strong> or <strong>Pay on Delivery</strong>.';
+      submitBtn.textContent = 'Choose UPI or COD to Proceed';
+    }
+  } else if (mode === 'upi') {
+    submitBtn.textContent = 'Submit UPI Reference & Place Order';
+  } else {
+    submitBtn.textContent = 'Place Order (Pay on Delivery)';
+  }
+}
+
+window.copyUpiId = async function () {
+  const txt = document.getElementById('co-upi-id').textContent;
+  try {
+    await navigator.clipboard.writeText(txt);
+    API.toast(`Copied UPI ID: ${txt}`, 'success');
+  } catch {
+    API.toast(`UPI ID: ${txt}`, 'info');
+  }
 };
 
 window.openInquiryModal = function (petId) {
@@ -586,29 +646,85 @@ function setupListeners() {
   document.getElementById('bk-city').addEventListener('input', triggerBkRange);
   document.getElementById('bk-manual-distance').addEventListener('input', triggerBkRange);
 
-  // Checkout submit
+  // Payment mode switcher
+  document.querySelectorAll('input[name="co-pay-mode"]').forEach(radio => {
+    radio.addEventListener('change', refreshPaymentUi);
+  });
+
+  // Checkout submit (UPI / Razorpay / COD)
   document.getElementById('checkout-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const mode = getSelectedPayMode();
+    const addressData = {
+      phone: document.getElementById('co-phone').value,
+      pincode: document.getElementById('co-pincode').value,
+      city: document.getElementById('co-city').value,
+      state: document.getElementById('co-state').value,
+      address: document.getElementById('co-address').value
+    };
+
     try {
+      if (mode === 'razorpay') {
+        if (!state.paymentConfig.razorpayEnabled) {
+          return API.toast('Please use UPI / QR or Pay on Delivery until Razorpay keys are configured.', 'info');
+        }
+        const rz = await API.request('/api/payments/razorpay/create-order', { method: 'POST', body: {} });
+        if (typeof window.Razorpay !== 'function') {
+          return API.toast('Razorpay SDK failed to load. Please refresh or use UPI.', 'error');
+        }
+        const rzp = new window.Razorpay({
+          key: rz.keyId,
+          amount: rz.amount,
+          currency: rz.currency,
+          name: state.settings.brandName || 'PetShopAP',
+          description: `${state.settings.doctorName || 'Dr. Ashok Panwar'} — Accessory Order`,
+          order_id: rz.razorpayOrderId,
+          prefill: {
+            name: state.user.name,
+            email: state.user.email,
+            contact: addressData.phone
+          },
+          theme: { color: '#321F14' },
+          handler: async function (response) {
+            try {
+              const verified = await API.request('/api/payments/razorpay/verify', {
+                method: 'POST',
+                body: { ...addressData, ...response }
+              });
+              state.cart = verified.cart || { items: [], subtotal: 0 };
+              renderCartBadge();
+              closeModal('checkout-modal');
+              const boot = await API.request('/api/bootstrap');
+              state.accessories = boot.accessories;
+              renderAccessories();
+              API.toast(`Payment verified! Order ${verified.order.id} confirmed.`, 'success');
+            } catch (err) {
+              API.toast(err.message, 'error');
+            }
+          }
+        });
+        rzp.open();
+        return;
+      }
+
+      const paymentMethod = mode === 'upi' ? 'UPI (QR / App)' : 'Cash on Delivery (COD)';
+      const paymentRef = mode === 'upi' ? document.getElementById('co-utr').value.trim() : '';
       const res = await API.request('/api/orders', {
         method: 'POST',
-        body: {
-          phone: document.getElementById('co-phone').value,
-          pincode: document.getElementById('co-pincode').value,
-          city: document.getElementById('co-city').value,
-          state: document.getElementById('co-state').value,
-          address: document.getElementById('co-address').value,
-          paymentMethod: document.getElementById('co-payment').value
-        }
+        body: { ...addressData, paymentMethod, paymentRef }
       });
       state.cart = res.cart || { items: [], subtotal: 0 };
       renderCartBadge();
       closeModal('checkout-modal');
-      // Refresh accessory stock
       const boot = await API.request('/api/bootstrap');
       state.accessories = boot.accessories;
       renderAccessories();
-      API.toast(`Order ${res.order.id} placed! Dr. Ashok Panwar's team will confirm shortly.`, 'success');
+      API.toast(
+        mode === 'upi'
+          ? `Order ${res.order.id} placed! Dr. Panwar's team will verify UTR ${paymentRef}.`
+          : `Order ${res.order.id} placed (Pay on Delivery)!`,
+        'success'
+      );
     } catch (err) {
       API.toast(err.message, 'error');
     }

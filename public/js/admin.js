@@ -390,6 +390,8 @@ function renderOrdersTab() {
                 <td class="p-4">${o.items.map(i => `<div>${i.qty}× ${API.esc(i.name)}</div>`).join('')}</td>
                 <td class="p-4 whitespace-nowrap">
                   <div class="font-mono font-bold">${API.formatINR(o.total)}</div>
+                  ${o.gstAmount ? `<div class="text-[11px] text-light-on-surface-variant">GST: ${API.formatINR(o.gstAmount)}</div>` : ''}
+                  ${o.codCharge > 0 ? `<div class="text-[11px] text-light-primary">COD round-off: +${API.formatINR(o.codCharge)}</div>` : ''}
                   <select onchange="updateOrderPaymentStatus('${API.esc(o.id)}', this.value)" class="mt-1 rounded-full border-light-outline-variant text-[11px] font-label py-0.5 pl-2.5 pr-6 status-${API.esc(o.paymentStatus || 'unpaid')}">
                     ${[['unpaid', 'Unpaid'], ['verification_pending', 'Verify UPI'], ['paid', 'Paid'], ['refunded', 'Refunded']].map(([v, l]) => `<option value="${v}" ${(o.paymentStatus || 'unpaid') === v ? 'selected' : ''}>${l}</option>`).join('')}
                   </select>
@@ -661,6 +663,14 @@ function renderSettingsTab() {
             <div>
               <label class="block font-label text-label-sm mb-1">UPI Payee Display Name</label>
               <input name="upiName" value="${API.esc(s.upiName || 'PetShopAP - Dr. Ashok Panwar')}" class="w-full rounded-lg border-light-outline-variant text-body-md" />
+            </div>
+            <div>
+              <label class="block font-label text-label-sm mb-1">GST (%)</label>
+              <input name="gstPercent" type="number" min="0" max="50" step="0.5" value="${s.gstPercent ?? 18}" class="w-full rounded-lg border-light-outline-variant font-mono text-body-md" />
+            </div>
+            <div>
+              <label class="block font-label text-label-sm mb-1">COD Round-Off Step (₹)</label>
+              <input name="codRoundOffStep" type="number" min="10" step="10" value="${s.codRoundOffStep ?? 50}" class="w-full rounded-lg border-light-outline-variant font-mono text-body-md" />
             </div>
           </div>
           <p class="text-[12px] text-light-on-surface-variant">To enable instant Card / NetBanking checkout via Razorpay, set <code class="font-mono">RAZORPAY_KEY_ID</code> and <code class="font-mono">RAZORPAY_KEY_SECRET</code> in Vercel Environment Variables and redeploy.</p>

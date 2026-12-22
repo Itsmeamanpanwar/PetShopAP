@@ -259,6 +259,34 @@ function verifyRazorpaySignature(orderId, paymentId, signature) {
   return crypto.timingSafeEqual(a, b);
 }
 
+function round2(n) {
+  return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+}
+
+function calculateOrderTotals(subtotalRaw, settings, isCod = false) {
+  const subtotal = round2(subtotalRaw);
+  const freeThreshold = Number(settings.freeShippingThreshold) || 1499;
+  const shippingFee = subtotal >= freeThreshold ? 0 : round2(Number(settings.standardShippingFee) || 149);
+  const gstPercent = settings.gstPercent !== undefined && Number.isFinite(Number(settings.gstPercent))
+    ? Math.max(0, Math.min(50, Number(settings.gstPercent)))
+    : 18;
+  const roundStep = Number(settings.codRoundOffStep) > 0 ? Number(settings.codRoundOffStep) : 50;
+
+  const gstAmount = round2((subtotal + shippingFee) * (gstPercent / 100));
+  const beforeCod = round2(subtotal + shippingFee + gstAmount);
+
+  let codCharge = 0;
+  let total = beforeCod;
+  if (isCod) {
+    const mod = round2(beforeCod % roundStep);
+    const rounded = mod === 0 ? beforeCod + roundStep : Math.ceil(beforeCod / roundStep) * roundStep;
+    codCharge = round2(rounded - beforeCod);
+    total = rounded;
+  }
+
+  return { subtotal, shippingFee, gstPercent, gstAmount, beforeCod, codCharge, roundStep, total };
+}
+
 function createOrderFromCart(db, auth, body, paymentInfo) {
   const cart = enrichCart(auth.user.id, db);
   if (!cart.items.length) return { error: 'Your cart is empty.', status: 400 };
@@ -284,10 +312,9 @@ function createOrderFromCart(db, auth, body, paymentInfo) {
     acc.stock = Math.max(0, acc.stock - item.qty);
   }
 
-  const subtotal = cart.subtotal;
-  const freeThreshold = Number(db.settings.freeShippingThreshold) || 1499;
-  const shippingFee = subtotal >= freeThreshold ? 0 : (Number(db.settings.standardShippingFee) || 149);
-  const total = subtotal + shippingFee;
+  const isCod = String(paymentInfo.paymentMethod || '').toLowerCase().includes('cod') ||
+    String(paymentInfo.paymentMethod || '').toLowerCase().includes('cash on delivery');
+  const totals = calculateOrderTotals(cart.subtotal, db.settings, isCod);
   const orderNum = 1001 + db.orders.length;
 
   const order = {
@@ -296,9 +323,12 @@ function createOrderFromCart(db, auth, body, paymentInfo) {
     clientName: auth.user.name,
     clientPhone: phone,
     items: cart.items.map(i => ({ accessoryId: i.accessoryId, name: i.name, price: i.price, qty: i.qty })),
-    subtotal,
-    shippingFee,
-    total,
+    subtotal: totals.subtotal,
+    shippingFee: totals.shippingFee,
+    gstPercent: totals.gstPercent,
+    gstAmount: totals.gstAmount,
+    codCharge: totals.codCharge,
+    total: totals.total,
     city,
     state,
     pincode,
@@ -319,7 +349,7 @@ function createOrderFromCart(db, auth, body, paymentInfo) {
     city,
     type: 'order',
     summary: `Placed order ${order.id} (${order.paymentMethod}${order.paymentStatus === 'paid' ? ' • PAID' : ''})`,
-    value: total
+    value: totals.total
   });
   writeDb(db);
   return { order, cart: enrichCart(auth.user.id, db) };
@@ -633,10 +663,8 @@ async function handleApi(req, res, urlObj) {
         return sendJson(res, 400, { error: `Insufficient stock for ${item.name}.` });
       }
     }
-    const subtotal = cart.subtotal;
-    const freeThreshold = Number(db.settings.freeShippingThreshold) || 1499;
-    const shippingFee = subtotal >= freeThreshold ? 0 : (Number(db.settings.standardShippingFee) || 149);
-    const total = subtotal + shippingFee;
+    const totals = calculateOrderTotals(cart.subtotal, db.settings, false);
+    const total = totals.total;
     const receipt = `psap_${Date.now()}`;
     const rzOrder = await createRazorpayOrder(total, receipt);
     return sendJson(res, 200, {
@@ -1274,6 +1302,12 @@ async function handleApi(req, res, urlObj) {
       if (b.freeShippingThreshold !== undefined && isValidPrice(b.freeShippingThreshold)) s.freeShippingThreshold = Number(b.freeShippingThreshold);
       if (b.standardShippingFee !== undefined && isValidPrice(b.standardShippingFee)) s.standardShippingFee = Number(b.standardShippingFee);
       if (b.petTransportFee !== undefined && isValidPrice(b.petTransportFee)) s.petTransportFee = Number(b.petTransportFee);
+      if (b.gstPercent !== undefined && Number.isFinite(Number(b.gstPercent))) {
+        s.gstPercent = Math.max(0, Math.min(50, Number(b.gstPercent)));
+      }
+      if (b.codRoundOffStep !== undefined && Number(b.codRoundOffStep) > 0) {
+        s.codRoundOffStep = Math.round(Number(b.codRoundOffStep));
+      }
       logActivity(db, {
         userId: auth.user.id,
         clientName: auth.user.name,

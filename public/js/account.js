@@ -34,7 +34,7 @@ async function loadAccount() {
           </div>
           <p class="text-body-sm text-light-on-surface">${o.items.map(i => `${i.qty}× ${API.esc(i.name)}`).join(', ')}</p>
           <div class="flex flex-wrap items-center justify-between gap-2 text-body-sm pt-2 border-t border-light-outline-variant">
-            <span class="text-light-on-surface-variant">${API.esc(o.paymentMethod)}${o.paymentRef ? ` • <span class="font-mono text-[11px]">${API.esc(o.paymentRef)}</span>` : ''}</span>
+            <span class="text-light-on-surface-variant">${API.esc(o.paymentMethod)}${o.paymentRef ? ` • <span class="font-mono text-[11px]">${API.esc(o.paymentRef)}</span>` : ''}${o.gstAmount ? ` • GST ${API.formatINR(o.gstAmount)}` : ''}${o.codCharge > 0 ? ` • COD +${API.formatINR(o.codCharge)}` : ''}</span>
             <div class="flex items-center gap-2">
               <span class="px-2 py-0.5 rounded-full text-[11px] font-label status-${API.esc(o.paymentStatus || 'unpaid')}">${API.esc((o.paymentStatus || 'unpaid').replace('_', ' '))}</span>
               <span class="font-mono font-bold text-light-primary">${API.formatINR(o.total)}</span>

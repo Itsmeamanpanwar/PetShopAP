@@ -553,9 +553,27 @@
           </div>
         </div>
 
-        <div class="rounded-lg bg-light-surface-container-low p-3 flex items-center justify-between">
-          <span class="font-label text-label-md text-light-on-surface-variant">Payable Total</span>
-          <span id="co-total-display" class="font-mono text-mono-md text-light-primary">₹0</span>
+        <div class="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-3.5 flex flex-col gap-1.5 text-body-sm">
+          <div class="flex items-center justify-between text-light-on-surface-variant">
+            <span>Subtotal</span>
+            <span id="co-subtotal-display" class="font-mono text-light-on-surface">₹0</span>
+          </div>
+          <div class="flex items-center justify-between text-light-on-surface-variant">
+            <span>Shipping (All India)</span>
+            <span id="co-shipping-display" class="font-mono text-light-secondary">₹0</span>
+          </div>
+          <div class="flex items-center justify-between text-light-on-surface-variant">
+            <span id="co-gst-label">GST (18%)</span>
+            <span id="co-gst-display" class="font-mono text-light-on-surface">₹0</span>
+          </div>
+          <div id="co-cod-row" hidden class="flex items-center justify-between text-light-primary">
+            <span id="co-cod-label">COD Charge (round-off)</span>
+            <span id="co-cod-display" class="font-mono font-bold">+₹0</span>
+          </div>
+          <div class="flex items-center justify-between pt-2 mt-1 border-t border-light-outline-variant">
+            <span class="font-label text-label-md text-light-on-surface">Payable Total</span>
+            <span id="co-total-display" class="font-mono text-mono-md text-light-primary">₹0</span>
+          </div>
         </div>
         <p class="text-[11px] text-light-on-surface-variant text-center">
           By placing this order, you agree to our <a href="/return-policy" target="_blank" class="underline">Return</a>, <a href="/refund-policy" target="_blank" class="underline">Refund</a>, <a href="/privacy-policy" target="_blank" class="underline">Privacy Policy</a> &amp; <a href="/disclaimer" target="_blank" class="underline">Disclaimer</a>.
@@ -709,8 +727,8 @@
   </div>
 
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-  <script src="/js/api.js?v=2"></script>
-  <script src="/js/storefront.js?v=2"></script>
+  <script src="/js/api.js?v=3"></script>
+  <script src="/js/storefront.js?v=3"></script>
 </body>
 
 </html>

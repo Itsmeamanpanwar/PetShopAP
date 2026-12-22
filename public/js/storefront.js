@@ -476,11 +476,35 @@ window.openCheckoutModal = function () {
   document.getElementById('checkout-modal').removeAttribute('hidden');
 };
 
-function getPayableTotal() {
-  const subtotal = state.cart.subtotal || 0;
+function round2(n) {
+  return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+}
+
+function calculateOrderTotals(isCod = false) {
+  const subtotal = round2(state.cart.subtotal || 0);
   const freeThreshold = Number(state.settings.freeShippingThreshold) || 1499;
-  const shipping = subtotal >= freeThreshold ? 0 : (Number(state.settings.standardShippingFee) || 149);
-  return subtotal + shipping;
+  const shippingFee = subtotal >= freeThreshold ? 0 : round2(Number(state.settings.standardShippingFee) || 149);
+  const gstPercent = state.settings.gstPercent !== undefined && Number.isFinite(Number(state.settings.gstPercent))
+    ? Math.max(0, Math.min(50, Number(state.settings.gstPercent)))
+    : 18;
+  const roundStep = Number(state.settings.codRoundOffStep) > 0 ? Number(state.settings.codRoundOffStep) : 50;
+
+  const gstAmount = round2((subtotal + shippingFee) * (gstPercent / 100));
+  const beforeCod = round2(subtotal + shippingFee + gstAmount);
+
+  let codCharge = 0;
+  let total = beforeCod;
+  if (isCod && subtotal > 0) {
+    const mod = round2(beforeCod % roundStep);
+    const rounded = mod === 0 ? beforeCod + roundStep : Math.ceil(beforeCod / roundStep) * roundStep;
+    codCharge = round2(rounded - beforeCod);
+    total = rounded;
+  }
+  return { subtotal, shippingFee, gstPercent, gstAmount, beforeCod, codCharge, roundStep, total };
+}
+
+function getPayableTotal() {
+  return calculateOrderTotals(getSelectedPayMode() === 'cod').total;
 }
 
 function getSelectedPayMode() {
@@ -491,10 +515,26 @@ function getSelectedPayMode() {
 function refreshPaymentUi() {
   const mode = getSelectedPayMode();
   const cfg = state.paymentConfig || {};
-  const total = getPayableTotal();
+  const totals = calculateOrderTotals(mode === 'cod');
+  const total = totals.total;
   const upiId = cfg.upiId || '9837282800@ybl';
   const upiName = cfg.upiName || 'PetShopAP';
   const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(upiName)}&am=${total}&cu=INR&tn=${encodeURIComponent('PetShopAP Order')}`;
+
+  // Update itemized breakdown in checkout modal
+  document.getElementById('co-subtotal-display').textContent = API.formatINR(totals.subtotal);
+  document.getElementById('co-shipping-display').textContent = totals.shippingFee === 0 ? 'FREE' : API.formatINR(totals.shippingFee);
+  document.getElementById('co-gst-label').textContent = `GST (${totals.gstPercent}%)`;
+  document.getElementById('co-gst-display').textContent = API.formatINR(totals.gstAmount);
+  const codRow = document.getElementById('co-cod-row');
+  if (mode === 'cod') {
+    codRow.removeAttribute('hidden');
+    document.getElementById('co-cod-label').textContent = `COD Charge (round-off to ₹${totals.roundStep})`;
+    document.getElementById('co-cod-display').textContent = `+${API.formatINR(totals.codCharge)}`;
+  } else {
+    codRow.setAttribute('hidden', '');
+  }
+  document.getElementById('co-total-display').textContent = API.formatINR(total);
 
   document.getElementById('co-upi-id').textContent = upiId;
   document.getElementById('co-upi-deeplink').setAttribute('href', upiUri);
@@ -517,9 +557,9 @@ function refreshPaymentUi() {
       submitBtn.textContent = 'Choose UPI or COD to Proceed';
     }
   } else if (mode === 'upi') {
-    submitBtn.textContent = 'Submit UPI Reference & Place Order';
+    submitBtn.textContent = `Submit UPI Reference & Pay ${API.formatINR(total)}`;
   } else {
-    submitBtn.textContent = 'Place Order (Pay on Delivery)';
+    submitBtn.textContent = `Place COD Order (${API.formatINR(total)})`;
   }
 }
 
@@ -722,7 +762,7 @@ function setupListeners() {
       API.toast(
         mode === 'upi'
           ? `Order ${res.order.id} placed! Dr. Panwar's team will verify UTR ${paymentRef}.`
-          : `Order ${res.order.id} placed (Pay on Delivery)!`,
+          : `Order ${res.order.id} placed! Total payable on delivery: ${API.formatINR(res.order.total)} (incl. ${API.formatINR(res.order.codCharge)} COD round-off).`,
         'success'
       );
     } catch (err) {

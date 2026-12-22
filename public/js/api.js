@@ -35,7 +35,11 @@ window.PanwarAPI = {
 
   formatINR(amount) {
     const n = Number(amount) || 0;
-    return '₹' + n.toLocaleString('en-IN');
+    const hasFraction = Math.abs(n - Math.round(n)) > 0.001;
+    return '₹' + n.toLocaleString('en-IN', {
+      minimumFractionDigits: hasFraction ? 2 : 0,
+      maximumFractionDigits: hasFraction ? 2 : 0
+    });
   },
 
   timeAgo(iso) {
